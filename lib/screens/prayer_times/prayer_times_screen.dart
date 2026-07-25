@@ -9,6 +9,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_localization.dart';
 
 import '../../widgets/banner_ad_widget.dart';
+
 class PrayerTimesScreen extends StatefulWidget {
   const PrayerTimesScreen({super.key});
 
@@ -272,10 +273,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
     try {
       final offset = await _utcOffset();
-      final cityNow = DateTime.now().toUtc().add(Duration(seconds: offset));
+      final now = DateTime.now();
       final date =
-          '${cityNow.day.toString().padLeft(2, '0')}-'
-          '${cityNow.month.toString().padLeft(2, '0')}-${cityNow.year}';
+          '${now.day.toString().padLeft(2, '0')}-'
+          '${now.month.toString().padLeft(2, '0')}-${now.year}';
 
       final uri = Uri.https('api.aladhan.com', '/v1/timings/$date', {
         'latitude': '${_city.latitude}',
@@ -381,14 +382,15 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     return methods[code.toUpperCase()] ?? 3;
   }
 
-  DateTime get _cityNow =>
-      DateTime.now().toUtc().add(Duration(seconds: _data?.offset ?? 0));
-
   ({String key, String time, Duration left})? _next() {
     final data = _data;
     if (data == null) return null;
+
+    final now = DateTime.now();
+
     final prayers = [
       ('fajr', data.fajr),
+      ('sunrise', data.sunrise),
       ('dhuhr', data.dhuhr),
       ('asr', data.asr),
       ('maghrib', data.maghrib),
@@ -398,9 +400,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     DateTime parse(String value, {int days = 0}) {
       final p = value.split(':');
       return DateTime(
-        _cityNow.year,
-        _cityNow.month,
-        _cityNow.day + days,
+        now.year,
+        now.month,
+        now.day + days,
         int.parse(p[0]),
         int.parse(p[1]),
       );
@@ -408,16 +410,13 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
     for (final prayer in prayers) {
       final time = parse(prayer.$2);
-      if (time.isAfter(_cityNow)) {
-        return (
-          key: prayer.$1,
-          time: prayer.$2,
-          left: time.difference(_cityNow),
-        );
+      if (now.isBefore(time)) {
+        return (key: prayer.$1, time: prayer.$2, left: time.difference(now));
       }
     }
-    final tomorrow = parse(data.fajr, days: 1);
-    return (key: 'fajr', time: data.fajr, left: tomorrow.difference(_cityNow));
+
+    final tomorrowFajr = parse(data.fajr, days: 1);
+    return (key: 'fajr', time: data.fajr, left: tomorrowFajr.difference(now));
   }
 
   String _duration(Duration value) {
