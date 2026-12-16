@@ -25,7 +25,7 @@ def main(cfg):
     app=cfg['admob']
     require(re.fullmatch(r'ca-app-pub-[0-9]{16}~[0-9]{10}',app) and '3940256099942544' not in app,'AdMob app')
     prefix=app.split('~')[0]
-    used={'4134649682','6664355549','1952328186','9126553690','6250727190','3776015512','2039047961','6547815794','3454748591','8392370188'}
+    used={'4134649682','6664355549','1952328186','9126553690','6250727190','8979902395','3776015512','2039047961','6547815794','3454748591','8392370188'}
     for value in (app,cfg['banner'],cfg['interstitial']):
         require(value[-10:] not in used,'reused AdMob id')
         used.add(value[-10:])
@@ -70,4 +70,3 @@ def main(cfg):
 
 if __name__=='__main__':
     main(json.loads(Path(sys.argv[1]).read_text()))
-
