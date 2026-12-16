@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-android:
-    name: Build Signed APK and AAB
+    name: Build Signed AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -35,6 +35,8 @@ jobs:
       - name: Analyze project
         run: flutter analyze
 
+      - run: flutter test
+
       - name: Restore signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -53,17 +55,20 @@ jobs:
             echo "storeFile=muslim-one-upload.jks"
           } > android/key.properties
 
-      - name: Build signed release APK
-        run: flutter build apk --release
-
       - name: Build signed release AAB
-        run: flutter build appbundle --release
+        env:
+          AD_UNIT: ${{ vars.ADMOB_INTERSTITIAL_ID }}
+        run: |
+          flutter build appbundle --release --dart-define="ADMOB_INTERSTITIAL_ID=$AD_UNIT"
+          bundle=build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$bundle" | grep -F 'jar verified.'
+          sha256sum "$bundle"
 
-      - name: Upload signed APK and AAB
+      - name: Upload signed AAB
         uses: actions/upload-artifact@v4
         with:
           name: muslim-one-signed-builds
           path: |
-            build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
           retention-days: 14
