@@ -12,8 +12,12 @@ def states(track):
     req = Request(f'{ROOT}/tracks/{track}/releases',
                   headers={'Authorization': 'Bearer ' + os.environ['PLAY_TOKEN']})
     with urlopen(req, timeout=30) as response:
+        raw = response.read().strip()
+        if not raw and track == 'beta':
+            print('Empty beta response', response.status)
+            return []
         return [r.get('releaseLifecycleState', 'UNKNOWN')
-                for r in json.load(response).get('releases', [])]
+                for r in json.loads(raw).get('releases', [])]
 
 
 def inspect():

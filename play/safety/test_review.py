@@ -14,3 +14,13 @@ class Reviews(unittest.TestCase):
         self.assertFalse(review.inspect())
         states.return_value = ['RELEASE_LIFECYCLE_STATE_PUBLISHED']
         self.assertTrue(review.inspect())
+
+    @patch.dict('os.environ', PLAY_TOKEN='test')
+    @patch.object(review, 'urlopen')
+    def test_empty_beta(self, request):
+        req = request.return_value.__enter__.return_value
+        req.status = 200
+        req.read.return_value = b''
+        self.assertEqual(review.states('beta'), [])
+        with self.assertRaises(ValueError):
+            review.states('production')
