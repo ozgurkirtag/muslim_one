@@ -1,0 +1,46 @@
+name: Verify signed Play artifact
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful Android Build run ID
+        required: true
+        type: string
+      sha:
+        description: AAB SHA-256 from the build log
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: muslim-one-signed-builds
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run }}
+      - name: Check digest, signature, ad IDs and Turkish label
+        env:
+          EXPECTED: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  app-release.aab\n' "$EXPECTED" | sha256sum -c -
+          jarsigner -verify app-release.aab | grep -F 'jar verified.'
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('app-release.aab') as z:
+              assert z.testzip() is None
+              libs=[f for f in z.namelist() if f.endswith('/libapp.so')]
+              assert libs and 'Muslim One - Zikirmatik'.encode() in z.read('base/resources.pb')
+              for f in libs:
+                  b=z.read(f)
+                  for unit in ('9126553690','6250727190'):
+                      assert ('ca-app-pub-7094485651472008/'+unit).encode() in b
+                  assert b'ca-app-pub-3940256099942544/' not in b
+                  print(f,'production banner and interstitial OK')
+          PY

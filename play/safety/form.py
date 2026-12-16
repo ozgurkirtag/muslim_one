@@ -19,7 +19,7 @@ USAGE = {
     'PERFORMANCE_DIAGNOSTICS': ADS,
     'USER_INTERACTION': ADS,
     'DEVICE_ID': ADS,
-    # Production 6 and closed alpha 4 still send queries to Open-Meteo.
+    # Closed alpha 4 still sends queries to Open-Meteo.
     'IN_APP_SEARCH_HISTORY': ('APP_FUNCTIONALITY',),
 }
 
