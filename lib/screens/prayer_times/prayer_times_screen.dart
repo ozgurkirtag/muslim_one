@@ -1,3 +1,5 @@
+import '../calendar/reminders.dart';
+import 'place.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -22,7 +24,7 @@ class PrayerTimesScreen extends StatefulWidget {
 class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   static const _savedCityKey = 'prayer_times_city';
 
-  static const _defaultCity = _City(
+  static const _defaultCity = PrayerCity(
     name: 'İstanbul',
     zone: 'Europe/Istanbul',
     country: 'Türkiye',
@@ -32,7 +34,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   );
 
   final http.Client _client = PrayerClient(http.Client());
-  _City _city = _defaultCity;
+  PrayerCity _city = _defaultCity;
   _PrayerData? _data;
   bool _loading = true;
   String? _error;
@@ -272,7 +274,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       try {
         final old = jsonDecode(saved) as Map<String, dynamic>;
         if (old['zone'] == null) {
-          final original = _City.fromJson(old);
+          final original = PrayerCity.fromJson(old);
           old['zone'] = await compute(legacyZone, (
             await loadCities(),
             original.code,
@@ -282,7 +284,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           if (!mounted) return;
           await prefs.setString(_savedCityKey, jsonEncode(old));
         }
-        _city = _City.fromJson(old);
+        _city = PrayerCity.fromJson(old);
       } catch (_) {}
     }
     if (mounted) await _fetch();
@@ -432,11 +434,11 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   }
 
   Future<void> _chooseCity() async {
-    final selected = await showModalBottomSheet<_City>(
+    final selected = await showModalBottomSheet<PrayerCity>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.background,
-      builder: (_) => _CitySearch(
+      builder: (_) => CitySearch(
         title: _t('search'),
         hint: _t('hint'),
         initialMessage: _t('type'),
@@ -447,6 +449,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_savedCityKey, jsonEncode(selected.toJson()));
+    await refreshReminders();
     if (!mounted) return;
     setState(() => _city = selected);
     await _fetch();
@@ -707,8 +710,9 @@ class _PrayerRow extends StatelessWidget {
   }
 }
 
-class _CitySearch extends StatefulWidget {
-  const _CitySearch({
+class CitySearch extends StatefulWidget {
+  const CitySearch({
+    super.key,
     required this.title,
     required this.hint,
     required this.initialMessage,
@@ -721,14 +725,14 @@ class _CitySearch extends StatefulWidget {
   final String emptyMessage;
 
   @override
-  State<_CitySearch> createState() => _CitySearchState();
+  State<CitySearch> createState() => CitySearchState();
 }
 
-class _CitySearchState extends State<_CitySearch> {
+class CitySearchState extends State<CitySearch> {
   Timer? _debounce;
   bool _loading = false;
   bool _searched = false;
-  List<_City> _results = const [];
+  List<PrayerCity> _results = const [];
 
   @override
   void dispose() {
@@ -763,7 +767,7 @@ class _CitySearchState extends State<_CitySearch> {
       if (!mounted || generation != _generation) return;
       final rows = await compute(findCities, (db, value));
       if (mounted && generation == _generation) {
-        setState(() => _results = rows.map(_City.fromRow).toList());
+        setState(() => _results = rows.map(PrayerCity.fromRow).toList());
       }
     } catch (_) {
       if (mounted && generation == _generation) setState(() => _results = []);
@@ -875,62 +879,6 @@ class _CitySearchState extends State<_CitySearch> {
       ),
     );
   }
-}
-
-class _City {
-  const _City({
-    required this.name,
-    required this.country,
-    required this.code,
-    required this.latitude,
-    required this.longitude,
-    this.region,
-    required this.zone,
-  });
-
-  final String name;
-  final String country;
-  final String code;
-  final double latitude;
-  final double longitude;
-  final String? region;
-  final String zone;
-
-  String get display {
-    final r = region?.trim();
-    if (r != null && r.isNotEmpty && r != name) return '$name, $r, $country';
-    return '$name, $country';
-  }
-
-  Map<String, Object?> toJson() => {
-    'name': name,
-    'country': country,
-    'code': code,
-    'latitude': latitude,
-    'longitude': longitude,
-    'region': region,
-    'zone': zone,
-  };
-
-  factory _City.fromJson(Map<String, dynamic> json) => _City(
-    name: json['name'] as String,
-    country: json['country'] as String,
-    code: json['code'] as String,
-    latitude: (json['latitude'] as num).toDouble(),
-    longitude: (json['longitude'] as num).toDouble(),
-    region: json['region'] as String?,
-    zone: json['zone'] as String? ?? '',
-  );
-
-  factory _City.fromRow(List<String> r) => _City(
-    name: r[0],
-    country: r[1],
-    code: r[2],
-    latitude: double.parse(r[3]),
-    longitude: double.parse(r[4]),
-    region: r[5],
-    zone: r[6],
-  );
 }
 
 class _PrayerData {

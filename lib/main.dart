@@ -1,3 +1,4 @@
+import 'screens/calendar/reminders.dart';
 import 'widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -21,7 +22,10 @@ Future<void> main() async {
 
   await AppLocaleController.instance.load();
   runApp(const MuslimOneApp());
-  WidgetsBinding.instance.addPostFrameCallback((_) => ads.initialize());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    ads.initialize();
+    refreshReminders();
+  });
 }
 
 class MuslimOneApp extends StatelessWidget {

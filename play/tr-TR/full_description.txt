@@ -1,13 +1,15 @@
-Muslim One - Zikirmatik ile günlük zikirlerinizi sayın, bulunduğunuz yerde kıble yönünü bulun ve seçtiğiniz şehrin namaz vakitlerini takip edin.
+Muslim One - Zikirmatik ile günlük zikirlerinizi sayın, şehrinizin namaz vakitlerine bakın ve Ramazan imsakiyesini yılın her günü açın. Hesap oluşturmanız gerekmez.
 
 Zikirmatik ve dijital tesbih
-33, 99, 100 veya 1000 gibi bir hedef seçin. Her dokunuşta ilerlemenizi görün. Ses ve titreşim tercihlerini bulunduğunuz ortama göre ayarlayın.
+Zikrinizi seçin, hedef belirleyin ve kaldığınız yerden devam edin. Ses ve titreşim tercihlerinizi ayarlayın. Günlük zikir programlarını ve Esmaül Hüsna’yı keşfedin.
 
-Kıble bulucu
-Konum izni verdiğinizde Kâbe’ye olan mesafeyi ve gerçek kuzeye göre kıble açısını görün. Telefonu düz tutun ve altın ok ekranın üstünü gösterene kadar dönün. Pusula doğruluğu düşükse metal eşyalardan uzaklaşın ve telefonu sekiz çizer gibi hareket ettirin.
+Ramazan imsakiyesi
+Şehrinizi çevrimdışı arayın. Sahur vakti için hatırlatıcı kurun, imsaka kalan süreyi ve iftar vakti için geri sayımı izleyin. Aylık tabloyu internet olmadan görüntüleyin ve metin olarak paylaşın. Sahur ve iftar dualarına ulaşın. İsterseniz oruç tuttuğunuz günleri cihazınızda işaretleyin.
 
-Namaz vakitleri
-Şehrinizi çevrimdışı arayın. Geri sayım, seçtiğiniz şehrin yerel saatine göre çalışır. Güncel vakitleri almak için internet bağlantısı gerekir. Vakitler bölgesel hesaplama yöntemine göre farklılık gösterebilir.
+Hicri takvim ve dini günler
+Miladi ve Hicri tarihleri aynı tabloda görün. Kandiller, bayramlar, arefe, Aşure Günü ve Hicri yılbaşı için kalan günleri takip edin. Bildirimler isteğe bağlıdır. Hilal gözlemine göre takvimi iki güne kadar ileri veya geri alabilirsiniz.
 
-Günlük zikir ve dua
-Yolculuk, aile ve ilim gibi konulara göre dua seçin. Günlük zikirleri ve Esmâül Hüsna’yı inceleyin, tekrarlarınızı dijital tesbih ile sayın.
+Namaz vakitleri ve kıble pusulası
+Namaz vakitleri için şehir seçin ve internet üzerinden günlük vakitleri görüntüleyin. Konum izni ve uyumlu sensörlerle kıble yönünü, Kâbe’ye olan uzaklığı ve pusula güvenilirliğini kontrol edin.
+
+İmsakiye vakitleri cihazda hesaplanır. Yöntem ve konum nedeniyle yerel takvimle farklar olabilir. Vakitleri yerel kaynaklardan doğrulayın. Android güç tasarrufu bildirimleri geciktirebilir.

@@ -1,0 +1,62 @@
+package com.kirtagapps.muslimone
+
+import android.app.*
+import android.content.*
+import android.content.pm.PackageManager
+import android.os.Build
+import org.json.JSONArray
+
+class CalendarAlarm : BroadcastReceiver() {
+    companion object {
+        private const val channel = "calendar_reminders"
+        fun allowed(c: Context): Boolean {
+            val nm = c.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(NotificationChannel(channel, "Muslim One · Calendar", NotificationManager.IMPORTANCE_DEFAULT))
+                if (nm.getNotificationChannel(channel).importance == NotificationManager.IMPORTANCE_NONE) return false
+            }
+            return nm.areNotificationsEnabled()
+        }
+
+        private fun intent(c: Context, i: Int) = PendingIntent.getBroadcast(c, 4100+i,
+            Intent(c, CalendarAlarm::class.java).setAction(channel).putExtra("index", i),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+        fun schedule(c: Context, json: String): Boolean {
+            val items = JSONArray(json)
+            val prefs = c.getSharedPreferences(channel, Context.MODE_PRIVATE)
+            val manager = c.getSystemService(AlarmManager::class.java)
+            val old = JSONArray(prefs.getString("items","[]") ?: "[]")
+            for (i in 0 until old.length()) manager.cancel(intent(c,i))
+            prefs.edit().putString("items",json).apply()
+            if (items.length() == 0) return true
+            if (!allowed(c)) return false
+            for (i in 0 until items.length()) {
+                val at = items.getJSONObject(i).getLong("at")
+                if (at > System.currentTimeMillis()) manager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, at, intent(c,i))
+            }
+            return true
+        }
+    }
+
+    override fun onReceive(c: Context, event: Intent) {
+        val json = c.getSharedPreferences(channel, Context.MODE_PRIVATE).getString("items","[]") ?: "[]"
+        if (event.action != channel) {
+            schedule(c,json)
+            return
+        }
+        val index = event.getIntExtra("index",-1)
+        val item = JSONArray(json).optJSONObject(index) ?: return
+        if (!allowed(c) || System.currentTimeMillis()-item.getLong("at") !in 0L..1800000L) return
+        val tap = PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        @Suppress("DEPRECATION")
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c,channel) else Notification.Builder(c)
+        val note = builder.setContentTitle(item.getString("title"))
+            .setContentText(item.getString("body")).setSmallIcon(R.drawable.ic_crescent)
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(tap).setAutoCancel(true).build()
+        c.getSystemService(NotificationManager::class.java).notify(index+4100,note)
+    }
+}
