@@ -72,3 +72,20 @@ class CandidateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.run('submit-candidate', 'b' * 64, 'alpha production store 10 rev')
         self.assertEqual(self.calls[-1][0], 'DELETE')
+
+
+class ChannelChecks(unittest.TestCase):
+    @patch.object(c, 'states')
+    def test_live_review_blocks_even_with_console_confirmation(self, states):
+        states.return_value = ['RELEASE_LIFECYCLE_STATE_IN_REVIEW']
+        self.assertFalse(c.inspect(True))
+
+    @patch.object(c, 'states')
+    def test_manual_confirmation_is_specific_to_lifecycle_403(self, states):
+        states.side_effect = c.HTTPError('test', 403, 'denied', {}, None)
+        with self.assertRaises(c.HTTPError):
+            c.inspect()
+        self.assertTrue(c.inspect(True))
+        states.side_effect = c.HTTPError('test', 500, 'error', {}, None)
+        with self.assertRaises(c.HTTPError):
+            c.inspect(True)

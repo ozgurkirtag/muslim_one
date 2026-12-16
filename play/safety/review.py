@@ -9,23 +9,23 @@ ROOT = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications
 TRACKS = ('production', 'alpha', 'beta', 'internal')
 
 
-def states(track):
+def states(track, delays=(0, 4, 12)):
     req = Request(f'{ROOT}/tracks/{track}/releases',
                   headers={'Authorization': 'Bearer ' + os.environ['PLAY_TOKEN']})
-    for delay in (0, 4, 12):
+    for delay in delays:
         time.sleep(delay)
         try:
-            response = urlopen(req, timeout=30)
+            handle = urlopen(req, timeout=30)
             break
         except HTTPError as exc:
-            if exc.code not in (403, 429, 500, 503) or delay == 12:
+            if exc.code not in (403, 429, 500, 503) or delay == delays[-1]:
                 raise
             try:
                 error = json.loads(exc.read())['error']
                 print(track, exc.code, error.get('status'), [e.get('reason') for e in error.get('errors', [])])
             except (ValueError, KeyError, TypeError):
                 print(track, exc.code)
-    with response as response:
+    with handle as response:
         raw = response.read().strip()
         if not raw and track == 'beta':
             print('Empty beta response', response.status)
