@@ -18,6 +18,7 @@ class ReciteProgramsScreen extends StatelessWidget {
       textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         bottomNavigationBar: const SafeArea(
+          bottom: false,
           top: false,
           child: BannerAdWidget(),
         ),

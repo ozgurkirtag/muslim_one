@@ -6,7 +6,7 @@ import '../../data/dhikr_programs.dart';
 import '../../models/dhikr_program.dart';
 import '../digital_tasbih/digital_tasbih_screen.dart';
 
-import '../../widgets/banner_ad_widget.dart';
+
 class DailyDhikrScreen extends StatelessWidget {
   const DailyDhikrScreen({super.key});
 
@@ -117,7 +117,6 @@ class DailyDhikrScreen extends StatelessWidget {
           ),
         )
             ,
-            const BannerAdWidget(),
           ],
         ),
         body: ListView(
