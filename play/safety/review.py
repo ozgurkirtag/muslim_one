@@ -1,6 +1,7 @@
 """Read release lifecycle states. This cannot attest to listing/policy reviews."""
 import json
 import os
+import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
@@ -11,7 +12,20 @@ TRACKS = ('production', 'alpha', 'beta', 'internal')
 def states(track):
     req = Request(f'{ROOT}/tracks/{track}/releases',
                   headers={'Authorization': 'Bearer ' + os.environ['PLAY_TOKEN']})
-    with urlopen(req, timeout=30) as response:
+    for delay in (0, 4, 12):
+        time.sleep(delay)
+        try:
+            response = urlopen(req, timeout=30)
+            break
+        except HTTPError as exc:
+            if exc.code not in (403, 429, 500, 503) or delay == 12:
+                raise
+            try:
+                error = json.loads(exc.read())['error']
+                print(track, exc.code, error.get('status'), [e.get('reason') for e in error.get('errors', [])])
+            except (ValueError, KeyError, TypeError):
+                print(track, exc.code)
+    with response as response:
         raw = response.read().strip()
         if not raw and track == 'beta':
             print('Empty beta response', response.status)

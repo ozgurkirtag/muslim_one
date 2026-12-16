@@ -83,7 +83,7 @@ def run(mode, digest, approval):
     submit = mode == 'submit-candidate'
     if submit and approval != f'alpha production store {code} {os.environ["GITHUB_SHA"]}':
         raise ValueError('Approval must identify tracks, listing, code and revision')
-    if not inspect():
+    if submit and not inspect():
         raise ValueError('Check release lifecycle before continuing')
     with app.transaction(write=submit) as edit:
         expected = {'production': [8], 'alpha': [4], 'internal': [code]}
