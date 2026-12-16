@@ -1,3 +1,4 @@
+import 'widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -20,6 +21,7 @@ Future<void> main() async {
 
   await AppLocaleController.instance.load();
   runApp(const MuslimOneApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) => ads.initialize());
 }
 
 class MuslimOneApp extends StatelessWidget {
@@ -31,7 +33,10 @@ class MuslimOneApp extends StatelessWidget {
       listenable: AppLocaleController.instance,
       builder: (context, _) {
         return MaterialApp(
-          title: AppStrings.appName,
+          onGenerateTitle: (context) =>
+              Localizations.localeOf(context).languageCode == 'tr'
+              ? 'Muslim One - Zikirmatik'
+              : AppStrings.appName,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
           supportedLocales: AppLocalization.supportedLocales,

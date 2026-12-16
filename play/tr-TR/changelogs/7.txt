@@ -1,0 +1,4 @@
+• Kıble bulucuda altın ok ve Kâbe simgesi aynı yönü gösteriyor. Manyetik kuzey farkı hesaba katılıyor ve pusula doğruluğu düşükse uyarı çıkıyor.
+• Zikirmatik, dua okuma, namaz vakitleri ve kıble ekranlarından reklamları kaldırdık.
+• Ayarlar’a gizlilik politikasını ve desteklenen bölgelerde reklam tercihlerini ekledik.
+• Türkçe uygulama adını Muslim One - Zikirmatik olarak güncelledik.

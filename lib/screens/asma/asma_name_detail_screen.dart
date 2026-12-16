@@ -5,7 +5,7 @@ import '../../core/localization/app_localization.dart';
 import '../../models/asma_name.dart';
 import '../digital_tasbih/digital_tasbih_screen.dart';
 
-import '../../widgets/banner_ad_widget.dart';
+
 class AsmaNameDetailScreen extends StatelessWidget {
   const AsmaNameDetailScreen({required this.name, super.key});
   final AsmaName name;
@@ -142,7 +142,6 @@ class AsmaNameDetailScreen extends StatelessWidget {
             ),
           ),
         ),
-            const BannerAdWidget(),
           ],
         ),
         body: ListView(

@@ -1,5 +1,7 @@
 import 'dart:async';
-import 'dart:math' as math;
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'direction.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_compass/flutter_compass.dart';
@@ -8,7 +10,6 @@ import 'package:geolocator/geolocator.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_localization.dart';
 
-import '../../widgets/banner_ad_widget.dart';
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
 
@@ -17,9 +18,7 @@ class QiblaScreen extends StatefulWidget {
 }
 
 class _QiblaScreenState extends State<QiblaScreen> {
-  static const double _kaabaLatitude = 21.422487;
-  static const double _kaabaLongitude = 39.826206;
-
+  bool _uncertain = true;
   StreamSubscription<CompassEvent>? _compassSubscription;
 
   Position? _position;
@@ -30,7 +29,6 @@ class _QiblaScreenState extends State<QiblaScreen> {
   bool _loading = true;
   bool _locationServiceDisabled = false;
   bool _permissionDeniedForever = false;
-  bool _sensorUnavailable = false;
 
   static const _texts = <String, Map<String, String>>{
     'title': {
@@ -70,20 +68,44 @@ class _QiblaScreenState extends State<QiblaScreen> {
       'ru': 'Направление Киблы',
     },
     'turn': {
-      'tr': 'Telefonu düz tutup altın oku Kâbe simgesiyle hizalayın.',
-      'en': 'Hold the phone flat and align the gold arrow with the Kaaba icon.',
-      'ar': 'أمسك الهاتف بشكل مستوٍ وحاذِ السهم الذهبي مع رمز الكعبة.',
+      'tr':
+          'Telefonu düz tutun. Ok ve Kâbe simgesi ekranın üstünü gösterene kadar dönün.',
+      'en':
+          'Hold the phone flat. Turn until the arrow and Kaaba point to the top.',
+      'ar': 'أمسك الهاتف أفقياً واستدر حتى يشير السهم والكعبة إلى أعلى الشاشة.',
       'fr':
-          'Tenez le téléphone à plat et alignez la flèche dorée avec la Kaaba.',
-      'de':
-          'Halte das Telefon flach und richte den goldenen Pfeil auf die Kaaba aus.',
-      'es': 'Sostén el teléfono plano y alinea la flecha dorada con la Kaaba.',
-      'id': 'Pegang ponsel datar dan sejajarkan panah emas dengan ikon Kaabah.',
+          'Gardez le téléphone à plat et tournez pour placer la flèche et la Kaaba en haut.',
+      'de': 'Telefon flach halten und drehen, bis Pfeil und Kaaba oben sind.',
+      'es':
+          'Mantén el móvil horizontal y gira hasta que la flecha y la Kaaba estén arriba.',
+      'id':
+          'Pegang ponsel mendatar dan berputar hingga panah dan Kaabah berada di atas.',
       'ms':
-          'Pegang telefon rata dan sejajarkan anak panah emas dengan ikon Kaabah.',
-      'ur': 'فون کو سیدھا رکھیں اور سنہری تیر کو کعبہ کے نشان سے ملائیں۔',
+          'Pegang telefon mendatar dan pusing sehingga anak panah dan Kaabah di atas.',
+      'ur': 'فون ہموار رکھیں اور رخ بدلیں تاکہ تیر اور کعبہ اوپر ہوں۔',
       'ru':
-          'Держите телефон ровно и совместите золотую стрелку со значком Каабы.',
+          'Держите телефон горизонтально и повернитесь, чтобы стрелка и Кааба оказались вверху.',
+    },
+    'weak': {
+      'tr':
+          'Pusula doğruluğu düşük veya bilinmiyor. Metalden uzaklaşın ve telefonu sekiz çizerek kalibre edin.',
+      'en':
+          'Compass accuracy low or unknown. Move away from metal and calibrate with a figure eight.',
+      'ar':
+          'دقة البوصلة منخفضة أو غير معروفة. ابتعد عن المعادن وحرّك الهاتف على شكل ٨.',
+      'fr':
+          'Précision faible ou inconnue. Éloignez-vous du métal et tracez un huit.',
+      'de':
+          'Genauigkeit gering oder unbekannt. Abstand zu Metall halten und eine Acht zeichnen.',
+      'es': 'Precisión baja o desconocida. Aléjate del metal y dibuja un ocho.',
+      'id':
+          'Akurasi rendah atau tidak diketahui. Jauhi logam dan gerakkan ponsel membentuk angka delapan.',
+      'ms':
+          'Ketepatan rendah atau tidak diketahui. Jauhi logam dan gerakkan telefon dalam bentuk angka lapan.',
+      'ur':
+          'درستگی کم یا نامعلوم ہے۔ دھات سے دور ہو کر فون کو آٹھ کی شکل میں حرکت دیں۔',
+      'ru':
+          'Точность низкая или неизвестна. Отойдите от металла и опишите телефоном восьмёрку.',
     },
     'aligned': {
       'tr': 'Kıble yönündesiniz',
@@ -275,22 +297,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
         ),
       );
 
-      final bearing = _calculateBearing(
-        position.latitude,
-        position.longitude,
-        _kaabaLatitude,
-        _kaabaLongitude,
-      );
-
-      final distance =
-          Geolocator.distanceBetween(
-            position.latitude,
-            position.longitude,
-            _kaabaLatitude,
-            _kaabaLongitude,
-          ) /
-          1000;
-
+      final bearing = bearingToKaaba(position.latitude, position.longitude);
+      final distance = distanceToKaaba(position.latitude, position.longitude);
       if (!mounted) return;
       setState(() {
         _position = position;
@@ -300,22 +308,43 @@ class _QiblaScreenState extends State<QiblaScreen> {
       });
 
       await _compassSubscription?.cancel();
-      _compassSubscription = FlutterCompass.events?.listen((event) {
-        if (!mounted) return;
-        final heading = event.heading;
-        if (heading == null) {
-          setState(() => _sensorUnavailable = true);
-          return;
+      double? correction = 0;
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          correction = await const MethodChannel('muslim_one/compass')
+              .invokeMethod<double>('declination', [
+                position.latitude,
+                position.longitude,
+                position.altitude.isFinite ? position.altitude : 0.0,
+              ]);
+        } on PlatformException {
+          correction = null;
+        } on MissingPluginException {
+          correction = null;
         }
-        setState(() {
-          _heading = heading;
-          _sensorUnavailable = false;
-        });
-      });
-
-      if (FlutterCompass.events == null && mounted) {
-        setState(() => _sensorUnavailable = true);
       }
+      if (!mounted) return;
+      void unavailable() {
+        if (mounted) {
+          setState(() {
+            _heading = null;
+          });
+        }
+      }
+
+      _compassSubscription = FlutterCompass.events?.listen(
+        (event) {
+          if (!mounted) return;
+          final heading = event.heading;
+          if (heading == null || !heading.isFinite) return unavailable();
+          setState(() {
+            _heading = trueHeading(heading, correction ?? 0);
+            _uncertain = correction == null || !reliable(event.accuracy);
+          });
+        },
+        onError: (Object _) => unavailable(),
+        onDone: unavailable,
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -324,39 +353,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
     }
   }
 
-  double _calculateBearing(
-    double startLatitude,
-    double startLongitude,
-    double endLatitude,
-    double endLongitude,
-  ) {
-    final startLat = _toRadians(startLatitude);
-    final startLon = _toRadians(startLongitude);
-    final endLat = _toRadians(endLatitude);
-    final endLon = _toRadians(endLongitude);
-
-    final longitudeDifference = endLon - startLon;
-    final y = math.sin(longitudeDifference) * math.cos(endLat);
-    final x =
-        math.cos(startLat) * math.sin(endLat) -
-        math.sin(startLat) * math.cos(endLat) * math.cos(longitudeDifference);
-
-    return (_toDegrees(math.atan2(y, x)) + 360) % 360;
-  }
-
-  double _toRadians(double value) => value * math.pi / 180;
-  double _toDegrees(double value) => value * 180 / math.pi;
-
-  double get _rotationDegrees {
-    if (_qiblaBearing == null || _heading == null) return 0;
-    return (_qiblaBearing! - _heading! + 360) % 360;
-  }
-
-  bool get _isAligned {
-    if (_qiblaBearing == null || _heading == null) return false;
-    final difference = ((_qiblaBearing! - _heading! + 540) % 360) - 180;
-    return difference.abs() <= 4;
-  }
+  double get _rotationDegrees => relativeAngle(_qiblaBearing!, _heading!);
+  bool get _isAligned =>
+      _heading != null && !_uncertain && _rotationDegrees.abs() <= 4;
 
   String _cardinalDirection(double degrees) {
     final directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -371,10 +370,6 @@ class _QiblaScreenState extends State<QiblaScreen> {
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        bottomNavigationBar: const SafeArea(
-          top: false,
-          child: BannerAdWidget(),
-        ),
         appBar: AppBar(title: Text(_t('title'))),
         body: _loading
             ? _LoadingView(text: _t('finding'))
@@ -407,7 +402,6 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
   Widget _content() {
     final bearing = _qiblaBearing ?? 0;
-    final rotation = _rotationDegrees;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -445,7 +439,11 @@ class _QiblaScreenState extends State<QiblaScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                _t('turn'),
+                _heading == null
+                    ? _t('noSensor')
+                    : _uncertain
+                    ? _t('weak')
+                    : _t('turn'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.textSecondary,
@@ -454,130 +452,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                width: 290,
-                height: 290,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 275,
-                      height: 275,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.background,
-                        border: Border.all(color: AppColors.goldDark, width: 2),
-                      ),
-                    ),
-                    ...List.generate(36, (index) {
-                      final angle = index * 10.0;
-                      final major = index % 9 == 0;
-                      return Transform.rotate(
-                        angle: _toRadians(angle),
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: Container(
-                            margin: const EdgeInsets.only(top: 9),
-                            width: major ? 3 : 1,
-                            height: major ? 17 : 9,
-                            color: major
-                                ? AppColors.goldLight
-                                : AppColors.textSecondary,
-                          ),
-                        ),
-                      );
-                    }),
-                    const Positioned(
-                      top: 25,
-                      child: Text(
-                        'N',
-                        style: TextStyle(
-                          color: AppColors.goldLight,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                    const Positioned(
-                      bottom: 25,
-                      child: Text(
-                        'S',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const Positioned(
-                      left: 27,
-                      child: Text(
-                        'W',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const Positioned(
-                      right: 27,
-                      child: Text(
-                        'E',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    AnimatedRotation(
-                      turns: rotation / 360,
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                      child: SizedBox(
-                        width: 210,
-                        height: 210,
-                        child: Column(
-                          children: [
-                            const Icon(
-                              Icons.navigation_rounded,
-                              color: AppColors.goldLight,
-                              size: 88,
-                            ),
-                            const Spacer(),
-                            Container(
-                              width: 62,
-                              height: 62,
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceSoft,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AppColors.gold,
-                                  width: 2,
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: const Text(
-                                '🕋',
-                                style: TextStyle(fontSize: 34),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: 18,
-                      height: 18,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.gold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              if (_heading != null)
+                QiblaDial(bearing: bearing, heading: _heading!),
               const SizedBox(height: 12),
               Text(
                 '${bearing.toStringAsFixed(1)}° ${_cardinalDirection(bearing)}',
@@ -591,9 +467,6 @@ class _QiblaScreenState extends State<QiblaScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        if (_sensorUnavailable || _heading == null)
-          _InfoCard(icon: Icons.sensors_off_rounded, text: _t('noSensor')),
-        if (_sensorUnavailable || _heading == null) const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -780,4 +653,141 @@ class _InfoCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class QiblaDial extends StatelessWidget {
+  const QiblaDial({super.key, required this.bearing, required this.heading});
+  final double bearing;
+  final double heading;
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: SizedBox(
+      width: 290,
+      height: 290,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 275,
+            height: 275,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.background,
+              border: Border.all(color: AppColors.goldDark, width: 2),
+            ),
+          ),
+          ...List.generate(36, (index) {
+            final angle = index * 10.0;
+            final major = index % 9 == 0;
+            return Transform.rotate(
+              angle: radians(angle - heading),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Container(
+                  margin: const EdgeInsets.only(top: 9),
+                  width: major ? 3 : 1,
+                  height: major ? 17 : 9,
+                  color: major ? AppColors.goldLight : AppColors.textSecondary,
+                ),
+              ),
+            );
+          }),
+          Transform.rotate(
+            angle: radians(-heading),
+            child: const SizedBox.square(
+              dimension: 290,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 25,
+                    child: Text(
+                      'N',
+                      style: TextStyle(
+                        color: AppColors.goldLight,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 25,
+                    child: Text(
+                      'S',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 27,
+                    child: Text(
+                      'W',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 27,
+                    child: Text(
+                      'E',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Transform.rotate(
+            angle: radians(relativeAngle(bearing, heading)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Transform.rotate(
+                  angle: -radians(relativeAngle(bearing, heading)),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.gold),
+                    ),
+                    padding: const EdgeInsets.all(3),
+                    child: const Text(
+                      '🕋',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(fontSize: 26, height: 1.1),
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.navigation_rounded,
+                  color: AppColors.goldLight,
+                  size: 56,
+                ),
+                const SizedBox(height: 106),
+              ],
+            ),
+          ),
+          Container(
+            width: 18,
+            height: 18,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.gold,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

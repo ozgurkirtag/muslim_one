@@ -7,13 +7,16 @@ permissions:
   contents: read
   id-token: write
 
+concurrency: muslim-one-play
+
 jobs:
   test-connection:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7.0.1
 
       - name: Authenticate Google Cloud
         id: auth
@@ -21,6 +24,7 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: false
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
 

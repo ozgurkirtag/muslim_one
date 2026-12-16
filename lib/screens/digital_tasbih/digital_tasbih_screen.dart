@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 import '../../core/localization/app_localization.dart';
-import '../../widgets/banner_ad_widget.dart';
+
 
 class DigitalTasbihScreen extends StatefulWidget {
   const DigitalTasbihScreen({
@@ -577,7 +577,6 @@ class _DigitalTasbihScreenState extends State<DigitalTasbihScreen> {
                       ),
                     ),
                   ),
-                  _buildBannerPlaceholder(),
                 ],
               ),
             ),
@@ -1100,13 +1099,6 @@ class _DigitalTasbihScreenState extends State<DigitalTasbihScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildBannerPlaceholder() {
-    return const SafeArea(
-      top: false,
-      child: BannerAdWidget(),
     );
   }
 }

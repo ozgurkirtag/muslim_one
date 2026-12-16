@@ -1,10 +1,11 @@
+import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/app_locale_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_localization.dart';
 
-import '../../widgets/banner_ad_widget.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -85,11 +86,23 @@ class SettingsScreen extends StatelessWidget {
     return Directionality(
       textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        bottomNavigationBar: const SafeArea(
-          top: false,
-          child: BannerAdWidget(),
+        appBar: AppBar(
+          title: Text(_text(context, _titles)),
+          actions: [
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).okButtonLabel,
+              icon: const Icon(Icons.done),
+              onPressed: () {
+                ads.finishSettings(() {
+                  if (context.mounted &&
+                      ModalRoute.isCurrentOf(context) == true) {
+                    Navigator.of(context).pop();
+                  }
+                });
+              },
+            ),
+          ],
         ),
-        appBar: AppBar(title: Text(_text(context, _titles))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 30),
           children: [
@@ -129,6 +142,66 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.policy_outlined),
+              trailing: const Icon(Icons.open_in_new),
+              title: Text(
+                _text(context, const {
+                  'tr': 'Gizlilik politikası',
+                  'en': 'Privacy policy',
+                  'ar': 'سياسة الخصوصية',
+                  'de': 'Datenschutz',
+                  'es': 'Política de privacidad',
+                  'fr': 'Politique de confidentialité',
+                  'id': 'Kebijakan privasi',
+                  'ms': 'Dasar privasi',
+                  'ru': 'Политика конфиденциальности',
+                  'ur': 'رازداری کی پالیسی',
+                }),
+              ),
+              onTap: () async {
+                const url =
+                    'https://ozgurkirtag.github.io/muslim_one/privacy-policy.html';
+                try {
+                  if (await launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  )) {
+                    return;
+                  }
+                } catch (_) {
+                  /* Offer the address when no browser is available. */
+                }
+                if (context.mounted) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: SelectableText(url)));
+                }
+              },
+            ),
+            ValueListenableBuilder(
+              valueListenable: ads.privacyRequired,
+              builder: (context, required, child) => required
+                  ? ListTile(
+                      leading: const Icon(Icons.privacy_tip_outlined),
+                      title: Text(
+                        _text(context, const {
+                          'tr': 'Reklam gizlilik seçenekleri',
+                          'en': 'Ad privacy options',
+                          'de': 'Datenschutz für Werbung',
+                          'ar': 'خصوصية الإعلانات',
+                          'fr': 'Confidentialité des annonces',
+                          'es': 'Privacidad de anuncios',
+                          'ms': 'Privasi iklan',
+                          'id': 'Privasi iklan',
+                          'ur': 'اشتہار کی رازداری',
+                          'ru': 'Конфиденциальность рекламы',
+                        }),
+                      ),
+                      onTap: ads.privacy,
+                    )
+                  : const SizedBox.shrink(),
+            ),
             RadioGroup<String?>(
               groupValue: selectedCode,
               onChanged: (value) {

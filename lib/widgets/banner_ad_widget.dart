@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'ad_policy.dart';
 
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({super.key});
@@ -11,105 +11,145 @@ class BannerAdWidget extends StatefulWidget {
   State<BannerAdWidget> createState() => _BannerAdWidgetState();
 }
 
-class _BannerAdWidgetState extends State<BannerAdWidget> {
-  static const String _bannerId = 'ca-app-pub-7094485651472008/9126553690';
-
-  BannerAd? _bannerAd;
-  Timer? _retryTimer;
-
-  bool _loaded = false;
-  bool _loading = false;
+class _BannerAdWidgetState extends State<BannerAdWidget>
+    with WidgetsBindingObserver {
+  bool _active =
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   @override
   void initState() {
     super.initState();
-
-    if (!kIsWeb) {
-      _loadBanner();
-    }
+    WidgetsBinding.instance.addObserver(this);
   }
 
-  void _loadBanner() {
-    if (_loading || kIsWeb) {
-      return;
-    }
-
-    _retryTimer?.cancel();
-    _bannerAd?.dispose();
-
-    _bannerAd = null;
-    _loaded = false;
-    _loading = true;
-
-    final ad = BannerAd(
-      adUnitId: _bannerId,
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (loadedAd) {
-          if (!mounted) {
-            loadedAd.dispose();
-            return;
-          }
-
-          setState(() {
-            _loaded = true;
-            _loading = false;
-          });
-
-          debugPrint('Banner başarıyla yüklendi.');
-        },
-        onAdFailedToLoad: (failedAd, error) {
-          failedAd.dispose();
-
-          final message =
-              'Kod: ${error.code} | ${error.domain}\n${error.message}';
-
-          debugPrint('Banner yüklenemedi: $message');
-          debugPrint('Response info: ${error.responseInfo}');
-
-          if (!mounted) {
-            return;
-          }
-
-          setState(() {
-            _bannerAd = null;
-            _loaded = false;
-            _loading = false;
-          });
-
-          _retryTimer = Timer(const Duration(seconds: 15), _loadBanner);
-        },
-      ),
-    );
-
-    _bannerAd = ad;
-    ad.load();
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() => _active = state == AppLifecycleState.resumed);
   }
 
   @override
   void dispose() {
-    _retryTimer?.cancel();
-    _bannerAd?.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) {
+    if (!_active ||
+        ModalRoute.isCurrentOf(context) != true ||
+        !TickerMode.valuesOf(context).enabled ||
+        MediaQuery.viewInsetsOf(context).bottom > 0 ||
+        MediaQuery.sizeOf(context).height < 450) {
       return const SizedBox.shrink();
     }
+    final orientation = MediaQuery.orientationOf(context);
+    return ValueListenableBuilder(
+      valueListenable: ads.enabled,
+      builder: (context, allowed, child) {
+        if (!allowed) return const SizedBox.shrink();
+        return LayoutBuilder(
+          builder: (context, box) {
+            final width = box.maxWidth.floor();
+            if (width < 320) return const SizedBox.shrink();
+            return _Slot(width, key: ValueKey((width, orientation)));
+          },
+        );
+      },
+    );
+  }
+}
 
-    if (_loaded && _bannerAd != null) {
-      return Container(
-        color: Colors.black,
-        alignment: Alignment.center,
-        width: double.infinity,
-        height: _bannerAd!.size.height.toDouble(),
-        child: AdWidget(ad: _bannerAd!),
+class _Slot extends StatefulWidget {
+  const _Slot(this.width, {super.key});
+  final int width;
+  @override
+  State<_Slot> createState() => _SlotState();
+}
+
+class _SlotState extends State<_Slot> {
+  BannerAd? _ad;
+  bool _loaded = false;
+  Timer? _timer;
+  int _failures = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 650), _load);
+  }
+
+  void _retry() {
+    if (!mounted) return;
+    _ad?.dispose();
+    setState(() {
+      _ad = null;
+      _loaded = false;
+    });
+    if (_failures < AdPolicy.retrySeconds.length) {
+      _timer = Timer(
+        Duration(seconds: AdPolicy.retrySeconds[_failures++]),
+        _load,
       );
     }
+  }
 
-    return const SizedBox.shrink();
+  Future<void> _load() async {
+    try {
+      final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
+        widget.width,
+      );
+      if (!mounted || !ads.enabled.value) return;
+      if (size == null || size.height <= 0 || size.width > widget.width) return;
+      final ad = BannerAd(
+        adUnitId: AdPolicy.banner,
+        size: size,
+        request: const AdRequest(),
+        listener: BannerAdListener(
+          onAdLoaded: (ad) {
+            if (!mounted || ad != _ad) return;
+            _failures = 0;
+            setState(() => _loaded = true);
+          },
+          onAdFailedToLoad: (ad, error) {
+            if (!mounted || ad != _ad) return;
+            debugPrint('Banner: ${error.code}');
+            _retry();
+          },
+        ),
+      );
+      _ad = ad;
+      await ad.load();
+    } catch (_) {
+      if (_timer?.isActive != true) _retry();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _ad?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ad = _ad;
+    if (!_loaded || ad == null) return const SizedBox.shrink();
+    return SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Center(
+          heightFactor: 1,
+          child: SizedBox(
+            width: ad.size.width.toDouble(),
+            height: ad.size.height.toDouble(),
+            child: AdWidget(ad: ad),
+          ),
+        ),
+      ),
+    );
   }
 }

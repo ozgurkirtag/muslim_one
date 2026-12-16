@@ -1,0 +1,48 @@
+name: Play Console approval
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [validate-tr, listing-tr, production]
+      version_code:
+        description: Tested internal version code (required to commit)
+        type: string
+      approval:
+        description: Type the selected mode, a space and the version code to approve
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: muslim-one-play
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest play.test_release
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Apply only the explicitly selected operation
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PLAY_MODE: ${{ inputs.mode }}
+          BUILD_CODE: ${{ inputs.version_code }}
+          APPROVAL: ${{ inputs.approval }}
+        run: python3 -B play/release.py

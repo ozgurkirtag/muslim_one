@@ -1,3 +1,4 @@
+import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -209,6 +210,7 @@ class HomeScreen extends StatelessWidget {
       textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         bottomNavigationBar: const SafeArea(
+          bottom: false,
           top: false,
           child: BannerAdWidget(),
         ),
@@ -720,7 +722,10 @@ class _FeatureCard extends StatelessWidget {
             case 'daily':
               Navigator.of(context).pushNamed(AppRoutes.dailyDhikr);
             case 'settings':
-              Navigator.of(context).pushNamed(AppRoutes.settings);
+              ads.enterSettings();
+              Navigator.of(
+                context,
+              ).pushNamed(AppRoutes.settings).whenComplete(ads.discard);
           }
         },
         child: Padding(

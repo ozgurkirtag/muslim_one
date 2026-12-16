@@ -5,7 +5,7 @@ import '../../core/localization/app_localization.dart';
 import '../../models/dhikr_program.dart';
 import '../digital_tasbih/digital_tasbih_screen.dart';
 
-import '../../widgets/banner_ad_widget.dart';
+
 
 class ReciteDetailScreen extends StatelessWidget {
   const ReciteDetailScreen({required this.program, super.key});
@@ -65,7 +65,6 @@ class ReciteDetailScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            const BannerAdWidget(),
           ],
         ),
         body: ListView(

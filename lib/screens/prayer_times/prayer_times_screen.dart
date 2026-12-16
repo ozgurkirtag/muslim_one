@@ -8,8 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_localization.dart';
 
-import '../../widgets/banner_ad_widget.dart';
-
 class PrayerTimesScreen extends StatefulWidget {
   const PrayerTimesScreen({super.key});
 
@@ -28,7 +26,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     longitude: 28.9784,
   );
 
-  final http.Client _client = http.Client();
+  final http.Client _client = PrayerClient(http.Client());
   _City _city = _defaultCity;
   _PrayerData? _data;
   bool _loading = true;
@@ -456,10 +454,6 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           ? TextDirection.rtl
           : TextDirection.ltr,
       child: Scaffold(
-        bottomNavigationBar: const SafeArea(
-          top: false,
-          child: BannerAdWidget(),
-        ),
         appBar: AppBar(
           title: Text(_t('title')),
           actions: [
@@ -961,4 +955,26 @@ class _PrayerData {
   final String hijri;
   final String method;
   final int offset;
+}
+
+/// The prayer endpoints are HTTPS only. Do not forward queries to redirects.
+class PrayerClient extends http.BaseClient {
+  PrayerClient(this._client);
+  final http.Client _client;
+  static const _hosts = {
+    'api.aladhan.com',
+    'api.open-meteo.com',
+    'geocoding-api.open-meteo.com',
+  };
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.scheme != 'https' || !_hosts.contains(request.url.host)) {
+      throw http.ClientException('Invalid prayer endpoint');
+    }
+    request.followRedirects = false;
+    return _client.send(request);
+  }
+
+  @override
+  void close() => _client.close();
 }
