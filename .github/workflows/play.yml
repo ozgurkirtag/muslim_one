@@ -1,0 +1,50 @@
+name: Play Console preparation
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [validate-tr, internal-draft]
+      run_id:
+        description: Signed Android Build run ID (required for internal-draft)
+        type: string
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+concurrency: play-console-edit
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    environment: play-internal
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 play/release.py
+      - name: Verify the build belongs to this exact main commit
+        if: inputs.mode == 'internal-draft'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run_id }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" |
+            jq -e --arg sha "$GITHUB_SHA" '.path == ".github/workflows/android-build.yml" and .head_sha == $sha and .head_branch == "main" and .conclusion == "success"'
+          gh run download "$RUN" -n muslim-one-signed-builds -D artifact
+          jarsigner -verify artifact/app-release.aab | grep -F 'jar verified.'
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Validate Turkish listing or create internal draft
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PLAY_MODE: ${{ inputs.mode }}
+        run: python3 play/release.py
