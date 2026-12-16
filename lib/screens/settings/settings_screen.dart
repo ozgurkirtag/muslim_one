@@ -90,9 +90,8 @@ class SettingsScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(_text(context, _titles)),
           actions: [
-            IconButton(
-              tooltip: MaterialLocalizations.of(context).okButtonLabel,
-              icon: const Icon(Icons.done),
+            TextButton(
+              child: Text(MaterialLocalizations.of(context).okButtonLabel),
               onPressed: () {
                 ads.finishSettings(() {
                   if (context.mounted &&
@@ -226,6 +225,30 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 );
               },
+            ),
+            ListTile(
+              leading: const Icon(Icons.analytics_outlined),
+              title: Text(
+                Localizations.localeOf(context).languageCode == 'tr'
+                    ? 'Geçiş reklamı durumu'
+                    : 'Interstitial status',
+              ),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  scrollable: true,
+                  title: const Text('AdMob · 120 s · 3'),
+                  content: Text(
+                    ads.events.isEmpty ? '—' : ads.events.reversed.join('\n'),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: Text(MaterialLocalizations.of(c).closeButtonLabel),
+                    ),
+                  ],
+                ),
+              ),
             ),
             RadioGroup<String?>(
               groupValue: selectedCode,

@@ -19,14 +19,33 @@ class AdPolicy {
       visit > 0 && visit % every == 0 && elapsed >= interval;
 }
 
+// Keep earned visits if the cap, Back or a slow network blocked the break.
+class SettingsGate {
+  int visits = 0;
+  void enter() {
+    if (visits < AdPolicy.every) visits++;
+  }
+
+  bool due(Duration elapsed) => AdPolicy().eligible(visits, elapsed);
+  void shown() => visits = 0;
+}
+
 final ads = AdSession();
 
 class AdSession {
   final enabled = ValueNotifier(false);
   final privacyRequired = ValueNotifier(false);
   final _clock = Stopwatch()..start();
-  final _policy = AdPolicy();
-  int _visits = 0;
+  final gate = SettingsGate();
+  final events = <String>[];
+  bool _loading = false;
+  Duration _retryAt = Duration.zero;
+  int _failures = 0;
+  void _event(String value) {
+    if (events.length >= 24) events.removeAt(0);
+    events.add('+${_clock.elapsed.inSeconds}s · $value');
+  }
+
   int _generation = 0;
   Duration _last = Duration.zero;
   Duration _loaded = Duration.zero;
@@ -60,7 +79,13 @@ class AdSession {
       privacyRequired.value =
           await info.getPrivacyOptionsRequirementStatus() ==
           PrivacyOptionsRequirementStatus.required;
-      if (!await info.canRequestAds()) return;
+      if (!await info.canRequestAds()) {
+        _event('UMP · blocked');
+        enabled.value = false;
+        discard();
+        return;
+      }
+      _event('UMP · ready');
       await MobileAds.instance.initialize();
       enabled.value = true;
     } catch (_) {
@@ -79,6 +104,7 @@ class AdSession {
   }
 
   void discard() {
+    _loading = false;
     _generation++;
     _ready?.dispose();
     _ready = null;
@@ -86,14 +112,32 @@ class AdSession {
 
   // The only eligible break is explicit completion of settings.
   Future<void> enterSettings() async {
-    discard();
-    final token = _generation;
-    if (!enabled.value ||
-        AdPolicy.interstitial.isEmpty ||
-        _showing ||
-        !_policy.eligible(++_visits, _clock.elapsed - _last)) {
+    if (!enabled.value || _showing) {
+      _event('SDK / UMP · unavailable');
       return;
     }
+    gate.enter();
+    _event('Settings ${gate.visits}/3');
+    if (!gate.due(_clock.elapsed - _last)) {
+      _event('Visit or time limit');
+      return;
+    }
+    if (_ready != null && _clock.elapsed - _loaded >= AdPolicy.lifetime) {
+      discard();
+    }
+    if (_ready != null || _loading || _clock.elapsed < _retryAt) return;
+    final token = ++_generation;
+    _loading = true;
+    _event('Request');
+    void failed(String reason) {
+      if (token != _generation) return;
+      _loading = false;
+      _event(reason);
+      _retryAt =
+          _clock.elapsed + Duration(seconds: AdPolicy.retrySeconds[_failures]);
+      if (_failures < AdPolicy.retrySeconds.length - 1) _failures++;
+    }
+
     try {
       await InterstitialAd.load(
         adUnitId: AdPolicy.interstitial,
@@ -104,46 +148,76 @@ class AdSession {
               ad.dispose();
               return;
             }
+            _loading = false;
+            _failures = 0;
+            _event('Loaded');
             _ready = ad;
             _loaded = _clock.elapsed;
           },
-          onAdFailedToLoad: (error) =>
-              debugPrint('Interstitial: ${error.code}'),
+          onAdFailedToLoad: (error) => failed(
+            error.code == 3 && error.domain == 'com.google.android.gms.ads'
+                ? 'No fill (3)'
+                : 'Load error ${error.code}',
+          ),
         ),
       );
     } catch (_) {
-      debugPrint('Interstitial unavailable');
+      failed('Load exception');
     }
   }
 
   Future<void> finishSettings(VoidCallback next) async {
     if (_showing) return;
     final ad = _ready;
+    if (ad == null) {
+      _event('Done · not ready');
+      next();
+      return;
+    }
     _ready = null;
     _generation++;
-    if (ad == null ||
-        !enabled.value ||
+    if (!enabled.value ||
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
         _clock.elapsed - _loaded >= AdPolicy.lifetime ||
-        !_policy.eligible(_visits, _clock.elapsed - _last)) {
-      ad?.dispose();
+        !gate.due(_clock.elapsed - _last)) {
+      ad.dispose();
       next();
       return;
     }
     _showing = true;
     var finished = false;
+    var displayed = false;
     void finish() {
       if (finished) return;
       finished = true;
-      _last = _clock.elapsed;
+      if (displayed) {
+        _last = _clock.elapsed;
+        gate.shown();
+      } else {
+        _retryAt = _clock.elapsed + const Duration(seconds: 30);
+      }
       _showing = false;
       ad.dispose();
       next();
     }
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (_) => finish(),
-      onAdFailedToShowFullScreenContent: (_, error) => finish(),
+      onAdShowedFullScreenContent: (_) {
+        displayed = true;
+        _event('Shown');
+      },
+      onAdImpression: (_) {
+        _event('Impression');
+        displayed = true;
+      },
+      onAdDismissedFullScreenContent: (_) {
+        displayed = true;
+        finish();
+      },
+      onAdFailedToShowFullScreenContent: (_, error) {
+        _event('Show error ${error.code}');
+        finish();
+      },
     );
     try {
       await ad.show();

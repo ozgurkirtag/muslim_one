@@ -1,3 +1,4 @@
+import '../calendar/calendar_screen.dart';
 import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 
@@ -217,6 +218,10 @@ class HomeScreen extends StatelessWidget {
         body: SafeArea(
           child: CustomScrollView(
             slivers: [
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+                sliver: SliverToBoxAdapter(child: CalendarLink()),
+              ),
               const SliverPadding(
                 padding: EdgeInsets.fromLTRB(20, 22, 20, 12),
                 sliver: SliverToBoxAdapter(child: _HomeGreetingCard()),
@@ -723,9 +728,7 @@ class _FeatureCard extends StatelessWidget {
               Navigator.of(context).pushNamed(AppRoutes.dailyDhikr);
             case 'settings':
               ads.enterSettings();
-              Navigator.of(
-                context,
-              ).pushNamed(AppRoutes.settings).whenComplete(ads.discard);
+              Navigator.of(context).pushNamed(AppRoutes.settings);
           }
         },
         child: Padding(
