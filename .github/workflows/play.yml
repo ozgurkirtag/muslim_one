@@ -1,50 +1,48 @@
-name: Play Console preparation
+name: Play Console approval
 on:
   workflow_dispatch:
     inputs:
       mode:
         type: choice
         required: true
-        options: [validate-tr, internal-draft]
-      run_id:
-        description: Signed Android Build run ID (required for internal-draft)
+        options: [validate-tr, listing-tr, production]
+      version_code:
+        description: Tested internal version code (required to commit)
+        type: string
+      approval:
+        description: Type the selected mode, a space and the version code to approve
         type: string
 permissions:
-  actions: read
   contents: read
   id-token: write
-concurrency: play-console-edit
+concurrency:
+  group: muslim-one-play
+  cancel-in-progress: false
 jobs:
-  prepare:
-    if: github.ref == 'refs/heads/main'
-    environment: play-internal
+  publish:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.run_attempt == 1
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: python3 play/release.py
-      - name: Verify the build belongs to this exact main commit
-        if: inputs.mode == 'internal-draft'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.run_id }}
-        run: |
-          [[ "$RUN" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" |
-            jq -e --arg sha "$GITHUB_SHA" '.path == ".github/workflows/android-build.yml" and .head_sha == $sha and .head_branch == "main" and .conclusion == "success"'
-          gh run download "$RUN" -n muslim-one-signed-builds -D artifact
-          jarsigner -verify artifact/app-release.aab | grep -F 'jar verified.'
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+      - run: python3 -B -m unittest play.test_release
+      - uses: google-github-actions/auth@v3
         id: auth
         with:
-          workload_identity_provider: ${{ vars.PLAY_WIF_PROVIDER }}
-          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
           create_credentials_file: false
-      - name: Validate Turkish listing or create internal draft
+      - name: Apply only the explicitly selected operation
         env:
           PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
           PLAY_MODE: ${{ inputs.mode }}
-        run: python3 play/release.py
+          BUILD_CODE: ${{ inputs.version_code }}
+          APPROVAL: ${{ inputs.approval }}
+        run: python3 -B play/release.py

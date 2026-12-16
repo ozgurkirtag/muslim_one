@@ -1,27 +1,29 @@
-# Muslim One için Google Play hazırlığı
+# Muslim One sürüm işlemleri
 
-`python3 play/release.py` çevrimdışı olarak metin uzunluklarını ve pubspec build numarasına ait sürüm notunu kontrol eder. Yeni sürümlerde `tr-TR/changelogs/<versionCode>.txt` ekleyin. Play Console’da paket adını ve son kullanılan sürüm kodunu kontrol edin. Geçerli kod 6 veya üzerindeyse yeni bir kodla tekrar derleyin.
+## Dahili test
 
-## Bir defalık bağlantı
+Android Build, main dalına gönderimde testleri çalıştırır ve imzalı AAB üretir. Dahili test için Actions → Android Build → Run workflow → main → Upload to Google Play Internal Testing kutusunu seçin. Alternatif olarak main üzerindeki birleştirme mesajı tam olarak `[play-internal] ` ile başlarsa aynı işlem otomatik yapılır. Her iki yöntem de aynı testlerden ve imza kontrollerinden geçer. Bir sürüm için yalnızca birini kullanın.
 
-1. Google Cloud projesinde Google Play Android Developer API, IAM Service Account Credentials API ve Security Token Service API hizmetlerini etkinleştirin. Bu uygulama için ayrı bir hizmet hesabı oluşturun. JSON anahtarı indirmeyin.
-2. Play Console → Kullanıcılar ve izinler bölümünden hizmet hesabının e-posta adresini yalnızca `com.kirtagapps.muslimone` için davet edin. Uygulama bilgilerini görüntüleme ve test kanallarına sürüm yükleme izinlerini verin. Liste doğrulaması için mağaza varlığını yönetme izni de gerekir. Üretim izni vermeyin.
-3. Google Cloud IAM → Workload Identity Federation bölümünde GitHub Actions için havuz ve OIDC sağlayıcısı oluşturun. Issuer olarak `https://token.actions.githubusercontent.com`, eşlemeler olarak `google.subject=assertion.sub` ve `attribute.repository_id=assertion.repository_id` girin. Sağlayıcının koşulunu aşağıdaki gibi sınırlayın.
+- `pubspec.yaml` en düşük hedefi belirtir. Google Play kanalları, paketler ve APK’lar içindeki en yüksek kodun bir fazlası alınır. Gerekirse yama numarası da artırılır. Yeni bir ana veya ara sürümde pubspec tabanını yükseltin. Nihai numara derlemede uygulanır, GitHub'a geri yazılmaz.
+- `play/tr-TR/changelogs/<kod>.txt` Türkçe sürüm notudur. Eksikse `default.txt` kullanılır. Yayından önce değişikliklere uygun metin ekleyin.
+- Yayın iş akışları aynı anda çalışmaz. Yüklemeden önce numaralar tekrar kontrol edilir. Çakışma, açık taslak, imza hatası veya özet uyuşmazlığında işlem durur. Başka araçtan yükleme yapıldıysa güncel envanterle yeniden derleyin.
+- Play tarafından yükleme sırasında reddedilen veya başka bir düzenlemede kullanılan kodların tamamı API envanterinde görünmeyebilir. Aynı kodu zorlamayın. Gerektiğinde pubspec alt sınırını artırın.
+- Commit çağrıları `changesInReviewBehavior=ERROR_IF_IN_REVIEW` kullanır. İnceleme engelinde otomatik iptal veya korumasız tekrar yoktur. İnceleme bittikten sonra dahili test akışını yeniden çalıştırın.
 
-```
-assertion.repository_id == '1303084054' &&
-assertion.ref == 'refs/heads/main' &&
-assertion.workflow_ref == 'ozgurkirtag/muslim_one/.github/workflows/play.yml@refs/heads/main' &&
-assertion.sub == 'repo:ozgurkirtag/muslim_one:environment:play-internal'
-```
+## Mağaza ve üretim
 
-4. Hizmet hesabı üzerinde `principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/attribute.repository_id/1303084054` üyesine yalnızca `roles/iam.workloadIdentityUser` verin. PROJECT_NUMBER ve POOL_ID yerine havuzun proje numarası ve kimliğini kullanın.
-5. GitHub → Settings → Environments altında `play-internal` ortamını yalnızca main dalı ve zorunlu inceleyen ile yapılandırın. Ortam değişkenlerine `PLAY_WIF_PROVIDER` (projects/…/locations/global/workloadIdentityPools/…/providers/…) ve `PLAY_SERVICE_ACCOUNT` (e-posta) ekleyin. Ortam onayı tanımlanana kadar bağlantıyı etkinleştirmeyin.
-6. Geçiş reklamı kimliği release sürümünde tanımlıdır. AdMob panelindeki iki dakika başına bir gösterim sınırını uygulamadaki 120 saniyelik alt sınırla birlikte koruyun. Geçiş reklamı yalnızca her üçüncü uygun Ayarlar ziyaretinde, kullanıcı onay simgesine dokunduğunda hazırsa gösterilir. Sistem geri hareketi reklam açmaz. Video seçimini AdMob yapar. AdMob Gizlilik ve Mesajlaşma bölümünde ilgili bölgelerin izin mesajlarını yapılandırın. Testlerde yalnızca debug sürümünü ve test cihazlarını kullanın.
+Actions → Play Console approval yalnızca main üzerinde depo sahibinin yeni manuel çağrısı ile çalışır. Yeniden çalıştırma yetmez. İşlemler birbirinden bağımsızdır.
 
-## Onay sonrası kullanım
+| İşlem | Onay | Etki |
+|---|---|---|
+| validate-tr | Boş | Türkçe metinleri geçici düzenlemede doğrular ve siler |
+| listing-tr | `listing-tr <kod>` | Yalnızca tr-TR başlık ve açıklamalarını değiştirir |
+| production | `production <kod>` | Dahili testte aynı kodla tamamlanmış paketi Türkçe notlarıyla üretime gönderir |
 
-- İş akışı main dalına alındıktan sonra Actions → Play Console preparation → Run workflow üzerinden çalışır. Başka bir Play Console düzenlemesi açıkken çalıştırmayın.
-- `validate-tr` yalnızca Türkçe listeyi geçici bir düzenlemede doğrular ve siler. Mağaza değişmez. Son onaydan sonra Play Console → Ana mağaza girişi → Türkçe bölümüne title, short_description ve full_description dosyalarını uygulayın. Diğer dilleri koruyun.
-- `internal-draft` için aynı main commit'inin başarılı Android Build çalışmasının sayısal kimliğini girin. İmzalı AAB ve Türkçe notlar dahili test kanalına taslak olarak kaydedilir. Bu işlem sürüm kodunu kullanabilir. Açık bir taslak varsa önce inceleyin.
-- İş akışı üretime çıkamaz. Play Console’da uygulama imzalama sertifikasını, ön lansman raporunu, veri güvenliği ve reklam beyanlarını kontrol edin. Üretim ve mağaza metinlerinin yayımlanması ayrı onay gerektirir.
+Son iki işlemde version_code alanını ve onay alanındaki kodu aynı girin. Üretim tam dağıtım talebidir. Google incelemesi ve yönetilen yayın ayarları ayrıca geçerlidir. Play Console’da bekleyen değişiklikleri ve test sonuçlarını önce kontrol edin. Üretim işlemi mağaza metinlerini güncellemez.
+
+Mevcut `GCP_WORKLOAD_IDENTITY_PROVIDER` ve `GCP_SERVICE_ACCOUNT` değişkenleri kullanılır. WIF sağlayıcısının izin verdiği iş akışlarını ve hizmet hesabının uygulama bazındaki test, mağaza yönetimi ve üretim izinlerini Play Console’da kontrol edin. Gerekmedikçe ek yetki vermeyin. İmzalama sırları değişmez.
+
+## Veri güvenliği
+
+Kıble sensör verisi cihazda kalır. Şehir aramaları Open-Meteo'ya, seçili şehrin koordinatları Open-Meteo ve AlAdhan'a gider. Play veri güvenliği formunda uygulama içi arama geçmişi ve yaklaşık konum için uygulama işlevselliğini ayrıca değerlendirin. Reklam izinleri için AdMob Gizlilik ve Mesajlaşma ekranında ilgili bölgelerin mesajlarını ve gizlilik bağlantısını doğrulayın.

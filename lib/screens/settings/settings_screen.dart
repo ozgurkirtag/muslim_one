@@ -1,5 +1,6 @@
 import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/app_locale_controller.dart';
 import '../../core/constants/app_colors.dart';
@@ -141,6 +142,43 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.policy_outlined),
+              trailing: const Icon(Icons.open_in_new),
+              title: Text(
+                _text(context, const {
+                  'tr': 'Gizlilik politikası',
+                  'en': 'Privacy policy',
+                  'ar': 'سياسة الخصوصية',
+                  'de': 'Datenschutz',
+                  'es': 'Política de privacidad',
+                  'fr': 'Politique de confidentialité',
+                  'id': 'Kebijakan privasi',
+                  'ms': 'Dasar privasi',
+                  'ru': 'Политика конфиденциальности',
+                  'ur': 'رازداری کی پالیسی',
+                }),
+              ),
+              onTap: () async {
+                const url =
+                    'https://ozgurkirtag.github.io/muslim_one/privacy-policy.html';
+                try {
+                  if (await launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  )) {
+                    return;
+                  }
+                } catch (_) {
+                  /* Offer the address when no browser is available. */
+                }
+                if (context.mounted) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: SelectableText(url)));
+                }
+              },
+            ),
             ValueListenableBuilder(
               valueListenable: ads.privacyRequired,
               builder: (context, required, child) => required
