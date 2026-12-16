@@ -56,10 +56,8 @@ jobs:
           } > android/key.properties
 
       - name: Build signed release AAB
-        env:
-          AD_UNIT: ${{ vars.ADMOB_INTERSTITIAL_ID }}
         run: |
-          flutter build appbundle --release --dart-define="ADMOB_INTERSTITIAL_ID=$AD_UNIT"
+          flutter build appbundle --release
           bundle=build/app/outputs/bundle/release/app-release.aab
           jarsigner -verify "$bundle" | grep -F 'jar verified.'
           sha256sum "$bundle"

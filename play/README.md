@@ -17,7 +17,7 @@ assertion.sub == 'repo:ozgurkirtag/muslim_one:environment:play-internal'
 
 4. Hizmet hesabı üzerinde `principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/attribute.repository_id/1303084054` üyesine yalnızca `roles/iam.workloadIdentityUser` verin. PROJECT_NUMBER ve POOL_ID yerine havuzun proje numarası ve kimliğini kullanın.
 5. GitHub → Settings → Environments altında `play-internal` ortamını yalnızca main dalı ve zorunlu inceleyen ile yapılandırın. Ortam değişkenlerine `PLAY_WIF_PROVIDER` (projects/…/locations/global/workloadIdentityPools/…/providers/…) ve `PLAY_SERVICE_ACCOUNT` (e-posta) ekleyin. Ortam onayı tanımlanana kadar bağlantıyı etkinleştirmeyin.
-6. AdMob’da Android geçiş reklam birimi oluşturup video türünü etkinleştirin. Settings → Secrets and variables → Actions → Variables altında `ADMOB_INTERSTITIAL_ID` değerini gerçek birim kimliğiyle tanımlayıp yeniden derleyin. Alan boşsa release geçiş reklamları kapalı kalır. AdMob Gizlilik ve Mesajlaşma bölümünde ilgili bölgelerin izin mesajlarını yapılandırın. Testlerde yalnızca debug sürümünü ve test cihazlarını kullanın.
+6. Geçiş reklamı kimliği release sürümünde tanımlıdır. AdMob panelindeki iki dakika başına bir gösterim sınırını uygulamadaki 120 saniyelik alt sınırla birlikte koruyun. Geçiş reklamı yalnızca her üçüncü uygun Ayarlar ziyaretinde, kullanıcı onay simgesine dokunduğunda hazırsa gösterilir. Sistem geri hareketi reklam açmaz. Video seçimini AdMob yapar. AdMob Gizlilik ve Mesajlaşma bölümünde ilgili bölgelerin izin mesajlarını yapılandırın. Testlerde yalnızca debug sürümünü ve test cihazlarını kullanın.
 
 ## Onay sonrası kullanım
 

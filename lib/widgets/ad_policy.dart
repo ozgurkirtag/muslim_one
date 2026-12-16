@@ -7,7 +7,7 @@ class AdPolicy {
       ? 'ca-app-pub-7094485651472008/9126553690'
       : 'ca-app-pub-3940256099942544/9214589741';
   static const interstitial = kReleaseMode
-      ? String.fromEnvironment('ADMOB_INTERSTITIAL_ID')
+      ? 'ca-app-pub-7094485651472008/6250727190'
       : 'ca-app-pub-3940256099942544/1033173712';
 
   static const interval = Duration(seconds: 120);
