@@ -1,0 +1,35 @@
+name: AdMob service check
+on: workflow_dispatch
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  service:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/service.management
+          create_credentials_file: false
+      - name: Verify or enable only the AdMob API in the existing project
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+        run: |
+          set -euo pipefail
+          project=$(cut -d/ -f2 <<< "$PROVIDER")
+          [[ "$project" =~ ^[0-9]+$ ]]
+          endpoint="https://serviceusage.googleapis.com/v1/projects/$project/services/admob.googleapis.com"
+          state() { curl -fsS -H "Authorization: Bearer $TOKEN" "$endpoint" | jq -er .state; }
+          before=$(state)
+          if [[ "$before" == DISABLED ]]; then
+            curl -fsS -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}' "$endpoint:enable" >/dev/null
+            sleep 15
+          fi
+          test "$(state)" = ENABLED
+          echo 'AdMob API enabled'
