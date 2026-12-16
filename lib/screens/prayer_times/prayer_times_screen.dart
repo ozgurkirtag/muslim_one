@@ -1,5 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+import 'cities.dart';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -19,7 +23,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   static const _savedCityKey = 'prayer_times_city';
 
   static const _defaultCity = _City(
-    name: 'Istanbul',
+    name: 'İstanbul',
+    zone: 'Europe/Istanbul',
     country: 'Türkiye',
     code: 'TR',
     latitude: 41.0082,
@@ -32,6 +37,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   bool _loading = true;
   String? _error;
   Timer? _clock;
+  int _request = 0;
 
   static const _ui = <String, Map<String, String>>{
     'title': {
@@ -236,9 +242,16 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   @override
   void initState() {
     super.initState();
+    tzdata.initializeTimeZones();
     _load();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _data != null) setState(() {});
+      if (mounted && _data != null && !_loading && _error == null) {
+        if (_data!.day != tz.TZDateTime.now(_data!.zone).day) {
+          _fetch();
+        } else {
+          setState(() {});
+        }
+      }
     });
   }
 
@@ -257,21 +270,34 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final saved = prefs.getString(_savedCityKey);
     if (saved != null) {
       try {
-        _city = _City.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+        final old = jsonDecode(saved) as Map<String, dynamic>;
+        if (old['zone'] == null) {
+          final original = _City.fromJson(old);
+          old['zone'] = await compute(legacyZone, (
+            await loadCities(),
+            original.code,
+            original.latitude,
+            original.longitude,
+          ));
+          if (!mounted) return;
+          await prefs.setString(_savedCityKey, jsonEncode(old));
+        }
+        _city = _City.fromJson(old);
       } catch (_) {}
     }
-    await _fetch();
+    if (mounted) await _fetch();
   }
 
   Future<void> _fetch() async {
+    final token = ++_request;
     setState(() {
       _loading = true;
       _error = null;
     });
 
     try {
-      final offset = await _utcOffset();
-      final now = DateTime.now();
+      final zone = tz.getLocation(_city.zone);
+      final now = tz.TZDateTime.now(zone);
       final date =
           '${now.day.toString().padLeft(2, '0')}-'
           '${now.month.toString().padLeft(2, '0')}-${now.year}';
@@ -280,6 +306,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         'latitude': '${_city.latitude}',
         'longitude': '${_city.longitude}',
         'method': '${_method(_city.code)}',
+        'timezonestring': _city.zone,
       });
 
       final response = await _client
@@ -296,7 +323,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       final hijri = dateData['hijri'] as Map<String, dynamic>;
       final meta = data['meta'] as Map<String, dynamic>;
 
-      if (!mounted) return;
+      if (!mounted || token != _request) return;
       setState(() {
         _data = _PrayerData(
           fajr: _clean(times['Fajr']),
@@ -312,15 +339,13 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               ((meta['method'] as Map<String, dynamic>?)?['name'])
                   ?.toString() ??
               '',
-          offset: offset,
+          zone: zone,
+          day: now.day,
         );
         _loading = false;
       });
-    } catch (error, stackTrace) {
-      debugPrint('Prayer times fetch error: $error');
-      debugPrintStack(stackTrace: stackTrace);
-
-      if (!mounted) return;
+    } catch (error) {
+      if (!mounted || token != _request) return;
       setState(() {
         _loading = false;
         _error = error.toString();
@@ -331,25 +356,6 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   String _clean(Object? value) {
     final match = RegExp(r'\d{1,2}:\d{2}').firstMatch(value?.toString() ?? '');
     return match?.group(0)?.padLeft(5, '0') ?? '--:--';
-  }
-
-  Future<int> _utcOffset() async {
-    final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
-      'latitude': '${_city.latitude}',
-      'longitude': '${_city.longitude}',
-      'current': 'temperature_2m',
-      'timezone': 'auto',
-      'forecast_days': '1',
-    });
-    try {
-      final response = await _client
-          .get(uri)
-          .timeout(const Duration(seconds: 12));
-      final json = jsonDecode(response.body) as Map<String, dynamic>;
-      return (json['utc_offset_seconds'] as num).toInt();
-    } catch (_) {
-      return DateTime.now().timeZoneOffset.inSeconds;
-    }
   }
 
   int _method(String code) {
@@ -384,7 +390,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final data = _data;
     if (data == null) return null;
 
-    final now = DateTime.now();
+    final now = tz.TZDateTime.now(data.zone);
 
     final prayers = [
       ('fajr', data.fajr),
@@ -397,7 +403,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
     DateTime parse(String value, {int days = 0}) {
       final p = value.split(':');
-      return DateTime(
+      return tz.TZDateTime(
+        data.zone,
         now.year,
         now.month,
         now.day + days,
@@ -430,12 +437,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.background,
       builder: (_) => _CitySearch(
-        client: _client,
         title: _t('search'),
         hint: _t('hint'),
         initialMessage: _t('type'),
         emptyMessage: _t('empty'),
-        language: AppLocalization.languageCode(context),
       ),
     );
     if (selected == null) return;
@@ -704,20 +709,16 @@ class _PrayerRow extends StatelessWidget {
 
 class _CitySearch extends StatefulWidget {
   const _CitySearch({
-    required this.client,
     required this.title,
     required this.hint,
     required this.initialMessage,
     required this.emptyMessage,
-    required this.language,
   });
 
-  final http.Client client;
   final String title;
   final String hint;
   final String initialMessage;
   final String emptyMessage;
-  final String language;
 
   @override
   State<_CitySearch> createState() => _CitySearchState();
@@ -735,11 +736,15 @@ class _CitySearchState extends State<_CitySearch> {
     super.dispose();
   }
 
+  Future<String>? _index;
+  int _generation = 0;
   void _changed(String value) {
+    _generation++;
     _debounce?.cancel();
     if (value.trim().length < 2) {
       setState(() {
         _searched = false;
+        _loading = false;
         _results = const [];
       });
       return;
@@ -752,28 +757,20 @@ class _CitySearchState extends State<_CitySearch> {
       _loading = true;
       _searched = true;
     });
+    final generation = _generation;
     try {
-      final uri = Uri.https('geocoding-api.open-meteo.com', '/v1/search', {
-        'name': value.trim(),
-        'count': '15',
-        'language': widget.language,
-        'format': 'json',
-      });
-      final response = await widget.client
-          .get(uri)
-          .timeout(const Duration(seconds: 15));
-      final json = jsonDecode(response.body) as Map<String, dynamic>;
-      final raw = (json['results'] as List<dynamic>?) ?? const [];
-      final results = raw
-          .whereType<Map<String, dynamic>>()
-          .where((e) => e['latitude'] is num && e['longitude'] is num)
-          .map(_City.fromApi)
-          .toList(growable: false);
-      if (mounted) setState(() => _results = results);
+      final db = await (_index ??= loadCities());
+      if (!mounted || generation != _generation) return;
+      final rows = await compute(findCities, (db, value));
+      if (mounted && generation == _generation) {
+        setState(() => _results = rows.map(_City.fromRow).toList());
+      }
     } catch (_) {
-      if (mounted) setState(() => _results = const []);
+      if (mounted && generation == _generation) setState(() => _results = []);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && generation == _generation) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -888,6 +885,7 @@ class _City {
     required this.latitude,
     required this.longitude,
     this.region,
+    required this.zone,
   });
 
   final String name;
@@ -896,6 +894,7 @@ class _City {
   final double latitude;
   final double longitude;
   final String? region;
+  final String zone;
 
   String get display {
     final r = region?.trim();
@@ -910,6 +909,7 @@ class _City {
     'latitude': latitude,
     'longitude': longitude,
     'region': region,
+    'zone': zone,
   };
 
   factory _City.fromJson(Map<String, dynamic> json) => _City(
@@ -919,15 +919,17 @@ class _City {
     latitude: (json['latitude'] as num).toDouble(),
     longitude: (json['longitude'] as num).toDouble(),
     region: json['region'] as String?,
+    zone: json['zone'] as String? ?? '',
   );
 
-  factory _City.fromApi(Map<String, dynamic> json) => _City(
-    name: json['name']?.toString() ?? '',
-    country: json['country']?.toString() ?? '',
-    code: json['country_code']?.toString().toUpperCase() ?? '',
-    latitude: (json['latitude'] as num).toDouble(),
-    longitude: (json['longitude'] as num).toDouble(),
-    region: json['admin1']?.toString(),
+  factory _City.fromRow(List<String> r) => _City(
+    name: r[0],
+    country: r[1],
+    code: r[2],
+    latitude: double.parse(r[3]),
+    longitude: double.parse(r[4]),
+    region: r[5],
+    zone: r[6],
   );
 }
 
@@ -942,7 +944,8 @@ class _PrayerData {
     required this.date,
     required this.hijri,
     required this.method,
-    required this.offset,
+    required this.zone,
+    required this.day,
   });
 
   final String fajr;
@@ -954,18 +957,15 @@ class _PrayerData {
   final String date;
   final String hijri;
   final String method;
-  final int offset;
+  final tz.Location zone;
+  final int day;
 }
 
 /// The prayer endpoints are HTTPS only. Do not forward queries to redirects.
 class PrayerClient extends http.BaseClient {
   PrayerClient(this._client);
   final http.Client _client;
-  static const _hosts = {
-    'api.aladhan.com',
-    'api.open-meteo.com',
-    'geocoding-api.open-meteo.com',
-  };
+  static const _hosts = {'api.aladhan.com'};
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     if (request.url.scheme != 'https' || !_hosts.contains(request.url.host)) {

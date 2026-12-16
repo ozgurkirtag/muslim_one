@@ -26,4 +26,4 @@ Mevcut `GCP_WORKLOAD_IDENTITY_PROVIDER` ve `GCP_SERVICE_ACCOUNT` değişkenleri 
 
 ## Veri güvenliği
 
-Kıble sensör verisi cihazda kalır. Şehir aramaları Open-Meteo'ya, seçili şehrin koordinatları Open-Meteo ve AlAdhan'a gider. Play veri güvenliği formunda uygulama içi arama geçmişi ve yaklaşık konum için uygulama işlevselliğini ayrıca değerlendirin. Reklam izinleri için AdMob Gizlilik ve Mesajlaşma ekranında ilgili bölgelerin mesajlarını ve gizlilik bağlantısını doğrulayın.
+[Beyan, kontroller ve CSV](safety/README.md). 1.2.1 ile şehir araması ve IANA saat dilimi cihazda işlenir. Eski kanalları da hesaba katın.

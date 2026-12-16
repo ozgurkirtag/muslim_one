@@ -1,0 +1,3 @@
+• Şehirleri internet bağlantısı olmadan arayabilirsiniz. Arama metniniz cihazda kalır.
+• Namaz vakti geri sayımı seçilen şehrin yerel tarihine, saat dilimine ve yaz saati uygulamasına göre hesaplanır.
+• Daha önce seçtiğiniz şehir ve zikirmatik kayıtlarınız korunur. Güncel namaz vakitleri için internet bağlantısı gerekir.

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show rootBundle;
 import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -201,6 +202,30 @@ class SettingsScreen extends StatelessWidget {
                       onTap: ads.privacy,
                     )
                   : const SizedBox.shrink(),
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('GeoNames · CC BY 4.0'),
+              subtitle: const Text('IANA · timezone · AlAdhan'),
+              onTap: () async {
+                final info = await rootBundle.loadString('assets/cities.txt');
+                if (!context.mounted) return;
+                showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('GeoNames · IANA'),
+                    content: SingleChildScrollView(child: SelectableText(info)),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(
+                          MaterialLocalizations.of(ctx).closeButtonLabel,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
             RadioGroup<String?>(
               groupValue: selectedCode,

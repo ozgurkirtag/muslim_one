@@ -10,7 +10,12 @@ void main() {
       final client = PrayerClient(
         MockClient((_) async => fail('request escaped')),
       );
-      for (final url in ['http://api.aladhan.com/v1', 'https://example.com/']) {
+      for (final url in [
+        'http://api.aladhan.com/v1',
+        'https://example.com/',
+        'https://api.open-meteo.com/',
+        'https://geocoding-api.open-meteo.com/',
+      ]) {
         await expectLater(
           client.get(Uri.parse(url)),
           throwsA(isA<http.ClientException>()),
@@ -26,11 +31,7 @@ void main() {
         return http.Response('ok', 200);
       }),
     );
-    for (final host in [
-      'api.aladhan.com',
-      'api.open-meteo.com',
-      'geocoding-api.open-meteo.com',
-    ]) {
+    for (final host in ['api.aladhan.com']) {
       expect((await client.get(Uri.https(host, '/'))).statusCode, 200);
     }
     client.close();

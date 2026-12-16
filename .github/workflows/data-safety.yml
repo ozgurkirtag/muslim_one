@@ -1,0 +1,61 @@
+name: Data safety
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        options: [check, submit]
+      approval:
+        description: Type dataSafety followed by a space and the reviewed CSV SHA-256
+        type: string
+      no_active_review:
+        description: I have confirmed no review is pending
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: muslim-one-play
+  cancel-in-progress: false
+jobs:
+  declaration:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest play.safety.test_form
+      - run: python3 -B play/safety/form.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: muslim-one-data-safety
+          path: play/safety/muslim-one.csv
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Check live API schema without writing
+        run: |
+          curl -fsSL 'https://androidpublisher.googleapis.com/$discovery/rest?version=v3' |
+            jq -e '.resources.applications.methods.dataSafety.httpMethod=="POST" and .schemas.SafetyLabelsUpdateRequest.properties.safetyLabels.type=="string"'
+      - name: Approved declaration only
+        if: inputs.mode == 'submit'
+        env:
+          APPROVAL: ${{ inputs.approval }}
+          CONFIRMED: ${{ inputs.no_active_review }}
+          SAFETY_MODE: submit
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          test "$CONFIRMED" = true
+          python3 -B play/safety/form.py
