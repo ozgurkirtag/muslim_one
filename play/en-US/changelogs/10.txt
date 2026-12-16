@@ -1,0 +1,1 @@
+Explore the offline Ramadan timetable, set suhoor and iftar reminders and track fasts locally. View holy days in the Hijri calendar and adjust dates for your region. Improved interstitial handling when finishing settings. Find Qibla using approximate location or enter coordinates manually. Fixed the countdown to the next morning’s Fajr.

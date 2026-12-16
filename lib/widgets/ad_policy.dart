@@ -35,7 +35,17 @@ final ads = AdSession();
 class AdSession {
   final enabled = ValueNotifier(false);
   final privacyRequired = ValueNotifier(false);
-  final _clock = Stopwatch()..start();
+  AdSession() : _clock = Stopwatch()..start(), _load = InterstitialAd.load;
+
+  @visibleForTesting
+  AdSession.testing(this._clock, this._load);
+  final Stopwatch _clock;
+  final Future<void> Function({
+    required String adUnitId,
+    required AdRequest request,
+    required InterstitialAdLoadCallback adLoadCallback,
+  })
+  _load;
   final gate = SettingsGate();
   final events = <String>[];
   bool _loading = false;
@@ -139,7 +149,7 @@ class AdSession {
     }
 
     try {
-      await InterstitialAd.load(
+      await _load(
         adUnitId: AdPolicy.interstitial,
         request: const AdRequest(),
         adLoadCallback: InterstitialAdLoadCallback(

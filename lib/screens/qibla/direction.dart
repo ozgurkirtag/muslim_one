@@ -36,3 +36,11 @@ double distanceToKaaba(double latitude, double longitude) {
           pow(sin(radians(kaabaLongitude - longitude) / 2), 2);
   return 2 * 6371.0088 * asin(sqrt(a.clamp(0, 1)));
 }
+
+// Estimate angular uncertainty on the sphere. Reject near the Kaaba and
+// its antipode, where a small positional error can reverse the bearing.
+bool usablePosition(double distanceKm, double accuracyMetres) =>
+    distanceKm.isFinite &&
+    accuracyMetres.isFinite &&
+    accuracyMetres > 0 &&
+    accuracyMetres < 6371000 * sin(distanceKm / 6371) * sin(radians(4));

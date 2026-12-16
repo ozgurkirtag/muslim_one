@@ -21,12 +21,14 @@ class _QiblaScreenState extends State<QiblaScreen> {
   bool _uncertain = true;
   StreamSubscription<CompassEvent>? _compassSubscription;
 
-  Position? _position;
+  bool _attempted = false;
+  bool _tooClose = false;
+  bool get tr => AppLocalization.languageCode(context) == 'tr';
   double? _heading;
   double? _qiblaBearing;
   double? _distanceKm;
 
-  bool _loading = true;
+  bool _loading = false;
   bool _locationServiceDisabled = false;
   bool _permissionDeniedForever = false;
 
@@ -243,12 +245,6 @@ class _QiblaScreenState extends State<QiblaScreen> {
   };
 
   @override
-  void initState() {
-    super.initState();
-    _start();
-  }
-
-  @override
   void dispose() {
     _compassSubscription?.cancel();
     super.dispose();
@@ -256,67 +252,155 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
   String _t(String key) => AppLocalization.text(context, _texts[key]!);
 
-  Future<void> _start() async {
+  Future<void> _manual() async {
+    final form = GlobalKey<FormState>();
+    final values = [0.0, 0.0];
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr ? 'Kendi koordinatlarınız' : 'Your coordinates'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tr
+                      ? 'Ondalık derece girin. Yalnızca bu ekranda kullanılır. Kâbe yakınında yerel işaretleri izleyin.'
+                      : 'Use decimal degrees. Only used on this screen. Follow local signs near the Kaaba.',
+                ),
+                for (int i = 0; i < 2; i++)
+                  TextFormField(
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: i == 0
+                          ? (tr ? 'Enlem' : 'Latitude')
+                          : (tr ? 'Boylam' : 'Longitude'),
+                    ),
+                    validator: (text) {
+                      final v = double.tryParse(
+                        (text ?? '').replaceAll(',', '.'),
+                      );
+                      if (v == null ||
+                          !v.isFinite ||
+                          v.abs() > (i == 0 ? 90 : 180)) {
+                        return tr ? 'Geçersiz değer' : 'Invalid value';
+                      }
+                      values[i] = v;
+                      return null;
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(ctx, true);
+            },
+            child: Text(tr ? 'Hesapla' : 'Calculate'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) await _start(manual: values);
+  }
+
+  Future<void> _start({List<double>? manual}) async {
+    if (_loading) return;
     setState(() {
       _loading = true;
       _locationServiceDisabled = false;
       _permissionDeniedForever = false;
     });
 
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _locationServiceDisabled = true;
-      });
-      return;
-    }
-
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _permissionDeniedForever =
-            permission == LocationPermission.deniedForever;
-      });
-      return;
-    }
-
+    _attempted = true;
+    _heading = null;
+    _uncertain = true;
+    _tooClose = false;
+    _qiblaBearing = null;
+    _distanceKm = null;
     try {
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 20),
-        ),
-      );
+      await _compassSubscription?.cancel();
+      if (!mounted) return;
+      double lat, lon, accuracy, altitude = 0;
+      if (manual != null) {
+        lat = manual[0];
+        lon = manual[1];
+        accuracy = 10; // Even a manually entered point is not exact.
+      } else {
+        final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (!serviceEnabled) {
+          if (!mounted) return;
+          setState(() {
+            _loading = false;
+            _locationServiceDisabled = true;
+          });
+          return;
+        }
 
-      final bearing = bearingToKaaba(position.latitude, position.longitude);
-      final distance = distanceToKaaba(position.latitude, position.longitude);
+        var permission = await Geolocator.checkPermission();
+        if (!mounted) return;
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
+          if (!mounted) return;
+          setState(() {
+            _loading = false;
+            _permissionDeniedForever =
+                permission == LocationPermission.deniedForever;
+          });
+          return;
+        }
+
+        if (!mounted) return;
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 20),
+          ),
+        );
+
+        lat = position.latitude;
+        lon = position.longitude;
+        accuracy = position.accuracy;
+        altitude = position.altitude.isFinite ? position.altitude : 0;
+      }
+      final bearing = bearingToKaaba(lat, lon);
+      final distance = distanceToKaaba(lat, lon);
+      if (!mounted) return;
+      if (!usablePosition(distance, accuracy)) {
+        setState(() {
+          _tooClose = true;
+          _loading = false;
+        });
+        return;
+      }
       if (!mounted) return;
       setState(() {
-        _position = position;
         _qiblaBearing = bearing;
         _distanceKm = distance;
-        _loading = false;
       });
-
-      await _compassSubscription?.cancel();
       double? correction = 0;
       if (defaultTargetPlatform == TargetPlatform.android) {
         try {
-          correction = await const MethodChannel('muslim_one/compass')
-              .invokeMethod<double>('declination', [
-                position.latitude,
-                position.longitude,
-                position.altitude.isFinite ? position.altitude : 0.0,
-              ]);
+          correction = await const MethodChannel(
+            'muslim_one/compass',
+          ).invokeMethod<double>('declination', [lat, lon, altitude]);
         } on PlatformException {
           correction = null;
         } on MissingPluginException {
@@ -324,6 +408,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         }
       }
       if (!mounted) return;
+      setState(() => _loading = false);
       void unavailable() {
         if (mounted) {
           setState(() {
@@ -370,7 +455,16 @@ class _QiblaScreenState extends State<QiblaScreen> {
     return Directionality(
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(title: Text(_t('title'))),
+        appBar: AppBar(
+          title: Text(_t('title')),
+          actions: [
+            IconButton(
+              onPressed: _loading ? null : _manual,
+              icon: const Icon(Icons.edit_location_alt_outlined),
+              tooltip: tr ? 'Koordinat gir' : 'Enter coordinates',
+            ),
+          ],
+        ),
         body: _loading
             ? _LoadingView(text: _t('finding'))
             : _locationServiceDisabled
@@ -380,15 +474,41 @@ class _QiblaScreenState extends State<QiblaScreen> {
                 button: _t('settings'),
                 onPressed: () async {
                   await Geolocator.openLocationSettings();
+                  if (mounted) {
+                    setState(() {
+                      _locationServiceDisabled = false;
+                      _attempted = false;
+                    });
+                  }
                 },
               )
-            : _position == null
+            : !_attempted || _tooClose
+            ? _PermissionView(
+                icon: Icons.location_on_outlined,
+                message: _tooClose
+                    ? (tr
+                          ? 'Konum belirsizliği güvenilir yön göstermek için fazla. Kâbe yakınında yerel işaretleri izleyin veya sağ üstten koordinat girin.'
+                          : 'Location too uncertain for a reliable direction. Follow local signs near the Kaaba or enter coordinates above.')
+                    : (tr
+                          ? 'Kıble yönü için yaklaşık konumunuzu bir kez kullanın veya sağ üstten koordinat girin. Hesaplama cihazınızda yapılır.'
+                          : 'Use approximate location once for Qibla, or enter coordinates above. Calculation stays on this device.'),
+                button: _tooClose
+                    ? _t('retry')
+                    : (tr
+                          ? 'Yaklaşık konumu kullan'
+                          : 'Use approximate location'),
+                onPressed: _start,
+              )
+            : _qiblaBearing == null
             ? _PermissionView(
                 icon: Icons.location_disabled_rounded,
                 message: _t('permission'),
                 button: _permissionDeniedForever ? _t('settings') : _t('retry'),
                 onPressed: _permissionDeniedForever
-                    ? Geolocator.openAppSettings
+                    ? () async {
+                        await Geolocator.openAppSettings();
+                        if (mounted) setState(() => _attempted = false);
+                      }
                     : _start,
               )
             : RefreshIndicator(
@@ -506,7 +626,7 @@ class _LoadingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(30),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -541,7 +661,7 @@ class _PermissionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(30),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -560,7 +680,7 @@ class _PermissionView extends StatelessWidget {
             const SizedBox(height: 22),
             FilledButton.icon(
               onPressed: () => onPressed(),
-              icon: const Icon(Icons.settings_rounded),
+              icon: Icon(icon),
               label: Text(button),
             ),
           ],

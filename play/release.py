@@ -91,6 +91,10 @@ def next_version(highest, tracks):
     for track in tracks:
         for release in track.get('releases', []):
             label = release.get('name', '')
+            # An explicitly versioned rebuild of an internal candidate can
+            # keep the display version. The code must still be fresh.
+            if label == name and code == minimum and track.get('track') == 'internal':
+                continue
             if re.fullmatch(r'\d+\.\d+\.\d+', label):
                 x, y, z = map(int, label.split('.'))
                 version = max(version, (x, y, z + 1))

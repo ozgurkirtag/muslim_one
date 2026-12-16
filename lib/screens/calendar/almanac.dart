@@ -201,14 +201,21 @@ class FastDay {
   factory FastDay.forCity(PrayerCity place, DateTime day) {
     final zone = tz.getLocation(place.zone);
     final d = civil(day);
-    final t = PrayerTimes(
-      date: d,
+    PrayerTimes compute(DateTime solarDate) => PrayerTimes(
+      date: solarDate,
       coordinates: Coordinates(place.latitude, place.longitude),
       calculationParameters: method(place.code),
     );
+    // West longitudes in UTC+13/+14 can put solar noon one day ahead.
+    DateTime noon(PrayerTimes t) => civil(tz.TZDateTime.from(t.dhuhr, zone));
+    var t = compute(d);
+    if (noon(t) != d) t = compute(plus(d, d.difference(noon(t)).inDays));
     final dawn = tz.TZDateTime.from(t.fajr, zone),
         dusk = tz.TZDateTime.from(t.maghrib, zone);
-    if (!dawn.isBefore(dusk) || civil(dusk).difference(d).inDays.abs() > 1) {
+    if (noon(t) != d ||
+        !dawn.isBefore(dusk) ||
+        civil(dusk) != d ||
+        civil(dawn) != d) {
       throw const FormatException('Unsupported solar date');
     }
     return FastDay(d, dawn, dusk);

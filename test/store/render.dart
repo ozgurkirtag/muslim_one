@@ -35,7 +35,7 @@ void main() {
       }
     });
     t.view.devicePixelRatio = 1;
-    t.view.physicalSize = const Size(360, 760);
+    t.view.physicalSize = const Size(360, 640);
     addTearDown(t.view.reset);
     for (final lang in ['tr', 'en']) {
       for (final calendar in [false, true]) {

@@ -34,19 +34,21 @@ List<Map<String, Object>> reminders(
   final off = correction(p);
   final tr = p.getBool('calendarTR') ?? true;
   final zone = tz.getLocation(place.zone);
-  final year = Hijri.at(now, off).year;
+  final year = Hijri.at(tz.TZDateTime.from(now, zone), off).year;
   final result = <Map<String, Object>>[];
-  void add(DateTime time, String title) {
-    if (time.isAfter(now) && time.difference(now).inDays <= 370) {
+  void add(DateTime time, String title, {DateTime? until}) {
+    if (time.isAfter(now) &&
+        time.difference(now) <= const Duration(days: 370)) {
       result.add({
         'at': time.millisecondsSinceEpoch,
+        if (until != null) 'until': until.millisecondsSinceEpoch,
         'title': title,
         'body': '${place.name} · ${hm(time)}',
       });
     }
   }
 
-  for (int y = year; y <= year + 1; y++) {
+  for (int y = year; y <= year + 2; y++) {
     if (p.getBool('holy') == true) {
       for (final e in events(y, off)) {
         final d = e.date;
@@ -54,11 +56,16 @@ List<Map<String, Object>> reminders(
       }
     }
     if (p.getBool('sahur') == true || p.getBool('iftar') == true) {
+      if (Hijri.start(y, 9, off).difference(now).inDays > 371 ||
+          Hijri.start(y, 10, off).difference(now).inDays < -1) {
+        continue;
+      }
       for (final row in ramadan(place, y, off)) {
         if (p.getBool('sahur') == true) {
           add(
             row.imsak.subtract(Duration(minutes: p.getInt('leadS') ?? 45)),
             '${tr ? 'Sahur · İmsak' : 'Suhoor · Fajr'} ${hm(row.imsak)}',
+            until: row.imsak,
           );
         }
         if (p.getBool('iftar') == true) {
@@ -84,7 +91,17 @@ Future<bool> refreshReminders({bool request = false}) async {
     }
     final place = selectedCity(p);
     final now = tz.TZDateTime.now(tz.getLocation(place.zone));
-    final rows = reminders(p, place, now);
+    late List<Map<String, Object>> rows;
+    try {
+      rows = reminders(p, place, now);
+    } catch (_) {
+      // Never keep firing a previous city's schedule on calculation failure.
+      await bridge.invokeMethod<bool>('schedule', {
+        'ask': false,
+        'items': '[]',
+      });
+      return false;
+    }
     final ok =
         await bridge.invokeMethod<bool>('schedule', {
           'ask': request,

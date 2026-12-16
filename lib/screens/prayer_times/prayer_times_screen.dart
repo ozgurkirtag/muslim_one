@@ -1,3 +1,4 @@
+import '../calendar/almanac.dart';
 import '../calendar/reminders.dart';
 import 'place.dart';
 import 'dart:async';
@@ -15,7 +16,9 @@ import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_localization.dart';
 
 class PrayerTimesScreen extends StatefulWidget {
-  const PrayerTimesScreen({super.key});
+  const PrayerTimesScreen({super.key, this.clock, this.client});
+  final DateTime Function()? clock;
+  final http.Client? client;
 
   @override
   State<PrayerTimesScreen> createState() => _PrayerTimesScreenState();
@@ -33,13 +36,18 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     longitude: 28.9784,
   );
 
-  final http.Client _client = PrayerClient(http.Client());
+  late final http.Client _client = PrayerClient(widget.client ?? http.Client());
+  tz.TZDateTime _now(tz.Location zone) =>
+      tz.TZDateTime.from(widget.clock?.call() ?? DateTime.now(), zone);
   PrayerCity _city = _defaultCity;
   _PrayerData? _data;
   bool _loading = true;
   String? _error;
   Timer? _clock;
   int _request = 0;
+  String? _tomorrowFajr;
+  DateTime? _retryTomorrow;
+  bool _checkingTomorrow = false;
 
   static const _ui = <String, Map<String, String>>{
     'title': {
@@ -248,9 +256,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     _load();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && _data != null && !_loading && _error == null) {
-        if (_data!.day != tz.TZDateTime.now(_data!.zone).day) {
+        if (_data!.day != civil(_now(_data!.zone))) {
           _fetch();
         } else {
+          _checkTomorrow();
           setState(() {});
         }
       }
@@ -292,6 +301,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
   Future<void> _fetch() async {
     final token = ++_request;
+    _checkingTomorrow = false;
+    _tomorrowFajr = null;
+    _retryTomorrow = null;
     setState(() {
       _loading = true;
       _error = null;
@@ -299,53 +311,37 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
     try {
       final zone = tz.getLocation(_city.zone);
-      final now = tz.TZDateTime.now(zone);
-      final date =
-          '${now.day.toString().padLeft(2, '0')}-'
-          '${now.month.toString().padLeft(2, '0')}-${now.year}';
-
-      final uri = Uri.https('api.aladhan.com', '/v1/timings/$date', {
-        'latitude': '${_city.latitude}',
-        'longitude': '${_city.longitude}',
-        'method': '${_method(_city.code)}',
-        'timezonestring': _city.zone,
-      });
-
-      final response = await _client
-          .get(uri)
-          .timeout(const Duration(seconds: 15));
-      final root = jsonDecode(response.body) as Map<String, dynamic>;
-      if (response.statusCode != 200 || root['code'] != 200) {
-        throw const FormatException();
-      }
-
-      final data = root['data'] as Map<String, dynamic>;
+      final now = _now(zone);
+      final data = await _daily(now);
+      final prefs = await SharedPreferences.getInstance();
       final times = data['timings'] as Map<String, dynamic>;
       final dateData = data['date'] as Map<String, dynamic>;
-      final hijri = dateData['hijri'] as Map<String, dynamic>;
+      final hijri = Hijri.at(now, correction(prefs));
       final meta = data['meta'] as Map<String, dynamic>;
 
       if (!mounted || token != _request) return;
       setState(() {
         _data = _PrayerData(
-          fajr: _clean(times['Fajr']),
-          sunrise: _clean(times['Sunrise']),
-          dhuhr: _clean(times['Dhuhr']),
-          asr: _clean(times['Asr']),
-          maghrib: _clean(times['Maghrib']),
-          isha: _clean(times['Isha']),
-          date: dateData['readable']?.toString() ?? date,
-          hijri:
-              '${hijri['day']} ${(hijri['month'] as Map<String, dynamic>)['en']} ${hijri['year']}',
+          fajr: prayerClock(times['Fajr']),
+          sunrise: prayerClock(times['Sunrise']),
+          dhuhr: prayerClock(times['Dhuhr']),
+          asr: prayerClock(times['Asr']),
+          maghrib: prayerClock(times['Maghrib']),
+          isha: prayerClock(times['Isha']),
+          date:
+              dateData['readable']?.toString() ??
+              civil(now).toIso8601String().split('T').first,
+          hijri: hijri.label(AppLocalization.languageCode(context) == 'tr'),
           method:
               ((meta['method'] as Map<String, dynamic>?)?['name'])
                   ?.toString() ??
               '',
           zone: zone,
-          day: now.day,
+          day: civil(now),
         );
         _loading = false;
       });
+      _checkTomorrow();
     } catch (error) {
       if (!mounted || token != _request) return;
       setState(() {
@@ -355,9 +351,55 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     }
   }
 
-  String _clean(Object? value) {
-    final match = RegExp(r'\d{1,2}:\d{2}').firstMatch(value?.toString() ?? '');
-    return match?.group(0)?.padLeft(5, '0') ?? '--:--';
+  Future<Map<String, dynamic>> _daily(DateTime day) async {
+    final date =
+        '${day.day.toString().padLeft(2, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-${day.year}';
+
+    final uri = Uri.https('api.aladhan.com', '/v1/timings/$date', {
+      'latitude': '${_city.latitude}',
+      'longitude': '${_city.longitude}',
+      'method': '${_method(_city.code)}',
+      'timezonestring': _city.zone,
+    });
+
+    final response = await _client
+        .get(uri)
+        .timeout(const Duration(seconds: 15));
+    final root = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || root['code'] != 200) {
+      throw const FormatException();
+    }
+
+    final data = root['data'] as Map<String, dynamic>;
+    if (data['date']['gregorian']['date'] != date ||
+        data['meta']['timezone'] != _city.zone) {
+      throw const FormatException('Unexpected city date or timezone');
+    }
+    return data;
+  }
+
+  Future<void> _checkTomorrow() async {
+    final data = _data;
+    if (data == null || _tomorrowFajr != null || _checkingTomorrow) return;
+    final now = _now(data.zone);
+    if (hm(now).compareTo(data.isha) < 0 ||
+        (_retryTomorrow?.isAfter(now) ?? false)) {
+      return;
+    }
+    final token = _request;
+    _checkingTomorrow = true;
+    try {
+      final tomorrow = await _daily(plus(data.day, 1));
+      final time = prayerClock(tomorrow['timings']['Fajr']);
+      if (mounted && token == _request) setState(() => _tomorrowFajr = time);
+    } catch (_) {
+      if (token == _request) {
+        _retryTomorrow = now.add(const Duration(minutes: 5));
+      }
+    } finally {
+      if (token == _request) _checkingTomorrow = false;
+    }
   }
 
   int _method(String code) {
@@ -392,7 +434,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final data = _data;
     if (data == null) return null;
 
-    final now = tz.TZDateTime.now(data.zone);
+    final now = _now(data.zone);
 
     final prayers = [
       ('fajr', data.fajr),
@@ -422,8 +464,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       }
     }
 
-    final tomorrowFajr = parse(data.fajr, days: 1);
-    return (key: 'fajr', time: data.fajr, left: tomorrowFajr.difference(now));
+    final fajr = _tomorrowFajr;
+    if (fajr == null || civil(now) != data.day) return null;
+    final tomorrowFajr = parse(fajr, days: 1);
+    return (key: 'fajr', time: fajr, left: tomorrowFajr.difference(now));
   }
 
   String _duration(Duration value) {
@@ -614,7 +658,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               name: _name(row.$1),
               time: row.$2,
               icon: row.$3,
-              active: next?.key == row.$1,
+              active: next?.key == row.$1 && _tomorrowFajr == null,
             ),
           ),
         ),
@@ -906,7 +950,7 @@ class _PrayerData {
   final String hijri;
   final String method;
   final tz.Location zone;
-  final int day;
+  final DateTime day;
 }
 
 /// The prayer endpoints are HTTPS only. Do not forward queries to redirects.
@@ -925,4 +969,12 @@ class PrayerClient extends http.BaseClient {
 
   @override
   void close() => _client.close();
+}
+
+String prayerClock(Object? value) {
+  final m = RegExp(
+    r'^([01]?\d|2[0-3]):[0-5]\d(?=\s|$)',
+  ).firstMatch(value?.toString() ?? '');
+  if (m == null) throw const FormatException('Invalid prayer time');
+  return m.group(0)!.padLeft(5, '0');
 }

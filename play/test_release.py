@@ -90,6 +90,9 @@ class PlayTests(unittest.TestCase):
 
     @patch.object(app, 'floor', return_value=('1.2.0', 7))
     def test_automatic_versions(self, _):
+        candidate = [{'track': 'internal', 'releases': [{'name': '1.2.0'}]}]
+        self.assertEqual(app.next_version(6, candidate), ('1.2.0', 7))
+        self.assertEqual(app.next_version(7, candidate), ('1.2.1', 8))
         self.assertEqual(app.next_version(6, []), ('1.2.0', 7))
         self.assertEqual(app.next_version(7, []), ('1.2.1', 8))
         self.assertEqual(app.next_version(8, [{'releases': [{'name': '1.3.1'}]}]), ('1.3.2', 9))

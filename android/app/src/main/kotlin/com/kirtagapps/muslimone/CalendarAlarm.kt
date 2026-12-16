@@ -29,9 +29,9 @@ class CalendarAlarm : BroadcastReceiver() {
             val manager = c.getSystemService(AlarmManager::class.java)
             val old = JSONArray(prefs.getString("items","[]") ?: "[]")
             for (i in 0 until old.length()) manager.cancel(intent(c,i))
-            prefs.edit().putString("items",json).apply()
-            if (items.length() == 0) return true
-            if (!allowed(c)) return false
+            val permitted = items.length() == 0 || allowed(c)
+            prefs.edit().putString("items", if (permitted) json else "[]").apply()
+            if (!permitted || items.length() == 0) return permitted
             for (i in 0 until items.length()) {
                 val at = items.getJSONObject(i).getLong("at")
                 if (at > System.currentTimeMillis()) manager.setAndAllowWhileIdle(
@@ -49,7 +49,9 @@ class CalendarAlarm : BroadcastReceiver() {
         }
         val index = event.getIntExtra("index",-1)
         val item = JSONArray(json).optJSONObject(index) ?: return
-        if (!allowed(c) || System.currentTimeMillis()-item.getLong("at") !in 0L..1800000L) return
+        val now = System.currentTimeMillis()
+        if (!allowed(c) || now - item.getLong("at") !in 0L..1800000L ||
+            now >= item.optLong("until", Long.MAX_VALUE)) return
         val tap = PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         @Suppress("DEPRECATION")

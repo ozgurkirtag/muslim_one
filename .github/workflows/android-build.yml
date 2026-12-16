@@ -104,6 +104,13 @@ jobs:
           grep -F 'android:versionCode="${{ steps.version.outputs.code }}"' "$RUNNER_TEMP/manifest.xml"
           grep -F 'android:versionName="${{ steps.version.outputs.name }}"' "$RUNNER_TEMP/manifest.xml"
 
+          grep -F 'android.permission.ACCESS_COARSE_LOCATION' "$RUNNER_TEMP/manifest.xml"
+          grep -F 'android:targetSdkVersion="36"' "$RUNNER_TEMP/manifest.xml"
+          if grep -E 'android.permission.ACCESS_(FINE|BACKGROUND)_LOCATION' "$RUNNER_TEMP/manifest.xml"; then
+            echo 'Unexpected location permission in release bundle'
+            exit 1
+          fi
+
       - name: Upload signed AAB
         uses: actions/upload-artifact@v7.0.2
         with:
