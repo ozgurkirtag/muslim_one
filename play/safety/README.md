@@ -2,7 +2,7 @@
 
 [İçe aktarılabilir CSV](muslim-one.csv) · [Gizlilik politikası](https://ozgurkirtag.github.io/muslim_one/privacy-policy.html) · [Google yardım sayfası](https://support.google.com/googleplay/android-developer/answer/10787469)
 
-Aktif alfa 4 şehir aramasını Open-Meteo'ya iletir. Üretim 8 ve dahili 9 aramayı cihazda yapar. Oruç kaydı ve bildirimler yereldir. Kullanıcının başlattığı paylaşım oruç kaydını içermez. Kod 8'den itibaren arama ve saat dilimi cihazda işlenir. Eski aktif kanallar kaldırılana kadar ortak beyanda arama geçmişi kalır. Google'ın yalnızca dahili test istisnası üretim ve kapalı alfa sürümlerini kapsamıyor.
+Gönderim öncesindeki Alfa 4 şehir aramasını Open-Meteo'ya iletir. Kod 8 ve üzeri aramayı cihazda yapar. Kod 10 üretim ve Alfa incelemesine gönderildi. İnceleme tamamlandıktan sonra etkin paketleri kontrol edin. Oruç kaydı ve bildirimler yereldir. Kullanıcının başlattığı paylaşım oruç kaydını içermez. Kod 8'den itibaren arama ve saat dilimi cihazda işlenir. Eski aktif kanallar kaldırılana kadar ortak beyanda arama geçmişi kalır. Google'ın yalnızca dahili test istisnası üretim ve kapalı alfa sürümlerini kapsamıyor.
 
 ## Genel sorular
 

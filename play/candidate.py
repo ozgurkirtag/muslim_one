@@ -4,22 +4,12 @@ import os
 import re
 import struct
 from play import release as app
-from urllib.error import HTTPError
 from play.safety.review import states, TRACKS
 
 
-def inspect(console_checked=False):
-    # A 403 on lifecycle reads can be covered only by a separate, explicit
-    # Console check of the three exact rollouts and empty publishing queue.
-    # A returned non-published state always blocks, even after a UI check.
+def inspect():
     for track in TRACKS:
-        try:
-            values = states(track, delays=(0, 2))
-        except HTTPError as exc:
-            if exc.code != 403 or not console_checked:
-                raise
-            print(track, 'lifecycle read denied, using confirmed Console status')
-            continue
+        values = states(track)
         print(track, values)
         expected = [] if track == 'beta' else ['RELEASE_LIFECYCLE_STATE_PUBLISHED']
         if values != expected:
@@ -102,10 +92,9 @@ def run(mode, digest, approval):
         raise ValueError('Expected build digest and candidate operation')
     submit = mode == 'submit-candidate'
     expected_approval = f'alpha production store {code} {os.environ.get("GITHUB_SHA", "")}'
-    confirmed = approval == expected_approval + ' console-clear-8-4-10'
-    if submit and not (approval == expected_approval or confirmed):
+    if submit and approval != expected_approval:
         raise ValueError('Approval must identify tracks, listing, code and revision')
-    if submit and not inspect(confirmed):
+    if submit and not inspect():
         raise ValueError('Check release lifecycle before continuing')
     with app.transaction(write=submit) as edit:
         expected = {'production': [8], 'alpha': [4], 'internal': [code]}

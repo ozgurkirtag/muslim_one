@@ -2,6 +2,7 @@ import hashlib
 import os
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 from play import candidate as c
 
 
@@ -76,16 +77,13 @@ class CandidateTests(unittest.TestCase):
 
 class ChannelChecks(unittest.TestCase):
     @patch.object(c, 'states')
-    def test_live_review_blocks_even_with_console_confirmation(self, states):
+    def test_live_review_blocks_submission(self, states):
         states.return_value = ['RELEASE_LIFECYCLE_STATE_IN_REVIEW']
-        self.assertFalse(c.inspect(True))
+        self.assertFalse(c.inspect())
 
     @patch.object(c, 'states')
-    def test_manual_confirmation_is_specific_to_lifecycle_403(self, states):
-        states.side_effect = c.HTTPError('test', 403, 'denied', {}, None)
-        with self.assertRaises(c.HTTPError):
-            c.inspect()
-        self.assertTrue(c.inspect(True))
-        states.side_effect = c.HTTPError('test', 500, 'error', {}, None)
-        with self.assertRaises(c.HTTPError):
-            c.inspect(True)
+    def test_failed_reads_block_submission(self, states):
+        for status in (403, 500):
+            states.side_effect = HTTPError('test', status, 'error', {}, None)
+            with self.assertRaises(HTTPError):
+                c.inspect()
