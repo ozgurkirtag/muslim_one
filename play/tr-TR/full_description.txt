@@ -7,7 +7,7 @@ Kıble bulucu
 Konum izni verdiğinizde Kâbe’ye olan mesafeyi ve gerçek kuzeye göre kıble açısını görün. Telefonu düz tutun ve altın ok ekranın üstünü gösterene kadar dönün. Pusula doğruluğu düşükse metal eşyalardan uzaklaşın ve telefonu sekiz çizer gibi hareket ettirin.
 
 Namaz vakitleri
-Şehir aramasıyla istediğiniz yeri seçin. Seyahat ettiğinizde şehri değiştirip günlük vakitleri kontrol edin. Vakitler bölgesel hesaplama yöntemine göre farklılık gösterebilir.
+Şehrinizi çevrimdışı arayın. Geri sayım, seçtiğiniz şehrin yerel saatine göre çalışır. Güncel vakitleri almak için internet bağlantısı gerekir. Vakitler bölgesel hesaplama yöntemine göre farklılık gösterebilir.
 
 Günlük zikir ve dua
 Yolculuk, aile ve ilim gibi konulara göre dua seçin. Günlük zikirleri ve Esmâül Hüsna’yı inceleyin, tekrarlarınızı dijital tesbih ile sayın.

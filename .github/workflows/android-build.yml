@@ -50,7 +50,7 @@ jobs:
         run: flutter analyze
 
       - run: flutter test --no-pub
-      - run: python3 -B -m unittest play.test_release
+      - run: python3 -B -m unittest play.test_release play.safety.test_form
       - run: python3 -B play/release.py
 
       - name: Authenticate Google Cloud
