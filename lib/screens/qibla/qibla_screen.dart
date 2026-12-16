@@ -298,15 +298,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
       );
 
       final bearing = bearingToKaaba(position.latitude, position.longitude);
-      final distance =
-          Geolocator.distanceBetween(
-            position.latitude,
-            position.longitude,
-            kaabaLatitude,
-            kaabaLongitude,
-          ) /
-          1000;
-
+      final distance = distanceToKaaba(position.latitude, position.longitude);
       if (!mounted) return;
       setState(() {
         _position = position;
@@ -461,140 +453,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
               ),
               const SizedBox(height: 20),
               if (_heading != null)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(
-                    width: 290,
-                    height: 290,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: 275,
-                          height: 275,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.background,
-                            border: Border.all(
-                              color: AppColors.goldDark,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                        ...List.generate(36, (index) {
-                          final angle = index * 10.0;
-                          final major = index % 9 == 0;
-                          return Transform.rotate(
-                            angle: radians(angle),
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              child: Container(
-                                margin: const EdgeInsets.only(top: 9),
-                                width: major ? 3 : 1,
-                                height: major ? 17 : 9,
-                                color: major
-                                    ? AppColors.goldLight
-                                    : AppColors.textSecondary,
-                              ),
-                            ),
-                          );
-                        }),
-                        Transform.rotate(
-                          angle: radians(-_heading!),
-                          child: const SizedBox.square(
-                            dimension: 290,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Positioned(
-                                  top: 25,
-                                  child: Text(
-                                    'N',
-                                    style: TextStyle(
-                                      color: AppColors.goldLight,
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  bottom: 25,
-                                  child: Text(
-                                    'S',
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 27,
-                                  child: Text(
-                                    'W',
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: 27,
-                                  child: Text(
-                                    'E',
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Transform.rotate(
-                          angle: radians(_rotationDegrees),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Transform.rotate(
-                                angle: -radians(_rotationDegrees),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surfaceSoft,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: AppColors.gold),
-                                  ),
-                                  padding: const EdgeInsets.all(3),
-                                  child: const Text(
-                                    '🕋',
-                                    style: TextStyle(fontSize: 26, height: 1.1),
-                                  ),
-                                ),
-                              ),
-                              const Icon(
-                                Icons.navigation_rounded,
-                                color: AppColors.goldLight,
-                                size: 66,
-                              ),
-                              const SizedBox(height: 124),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          width: 18,
-                          height: 18,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.gold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                QiblaDial(bearing: bearing, heading: _heading!),
               const SizedBox(height: 12),
               Text(
                 '${bearing.toStringAsFixed(1)}° ${_cardinalDirection(bearing)}',
@@ -794,4 +653,141 @@ class _InfoCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class QiblaDial extends StatelessWidget {
+  const QiblaDial({super.key, required this.bearing, required this.heading});
+  final double bearing;
+  final double heading;
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: SizedBox(
+      width: 290,
+      height: 290,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 275,
+            height: 275,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.background,
+              border: Border.all(color: AppColors.goldDark, width: 2),
+            ),
+          ),
+          ...List.generate(36, (index) {
+            final angle = index * 10.0;
+            final major = index % 9 == 0;
+            return Transform.rotate(
+              angle: radians(angle - heading),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Container(
+                  margin: const EdgeInsets.only(top: 9),
+                  width: major ? 3 : 1,
+                  height: major ? 17 : 9,
+                  color: major ? AppColors.goldLight : AppColors.textSecondary,
+                ),
+              ),
+            );
+          }),
+          Transform.rotate(
+            angle: radians(-heading),
+            child: const SizedBox.square(
+              dimension: 290,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 25,
+                    child: Text(
+                      'N',
+                      style: TextStyle(
+                        color: AppColors.goldLight,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 25,
+                    child: Text(
+                      'S',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 27,
+                    child: Text(
+                      'W',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 27,
+                    child: Text(
+                      'E',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Transform.rotate(
+            angle: radians(relativeAngle(bearing, heading)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Transform.rotate(
+                  angle: -radians(relativeAngle(bearing, heading)),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.gold),
+                    ),
+                    padding: const EdgeInsets.all(3),
+                    child: const Text(
+                      '🕋',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(fontSize: 26, height: 1.1),
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.navigation_rounded,
+                  color: AppColors.goldLight,
+                  size: 56,
+                ),
+                const SizedBox(height: 106),
+              ],
+            ),
+          ),
+          Container(
+            width: 18,
+            height: 18,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.gold,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

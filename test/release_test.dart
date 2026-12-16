@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muslim_one/screens/qibla/direction.dart';
 import 'package:muslim_one/widgets/ad_policy.dart';
-import 'package:geolocator/geolocator.dart';
 
 void main() {
   for (final city in [
@@ -22,16 +21,7 @@ void main() {
     });
   }
   test('Istanbul distance', () {
-    expect(
-      Geolocator.distanceBetween(
-            41.0082,
-            28.9784,
-            kaabaLatitude,
-            kaabaLongitude,
-          ) /
-          1000,
-      closeTo(2405, 1),
-    );
+    expect(distanceToKaaba(41.0082, 28.9784), closeTo(2405, 1));
   });
   test('North crossing and declination', () {
     expect(relativeAngle(1, 359), 2);

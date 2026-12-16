@@ -24,3 +24,15 @@ double relativeAngle(double bearing, double heading) =>
 // flutter_compass maps Android HIGH/MEDIUM/LOW/UNKNOWN to 15/30/45/null.
 bool reliable(double? accuracy) =>
     accuracy != null && accuracy >= 0 && accuracy <= 15;
+
+// Mean Earth radius in km, consistent with the spherical initial bearing.
+double distanceToKaaba(double latitude, double longitude) {
+  final lat = radians(latitude);
+  final target = radians(kaabaLatitude);
+  final a =
+      pow(sin((target - lat) / 2), 2) +
+      cos(lat) *
+          cos(target) *
+          pow(sin(radians(kaabaLongitude - longitude) / 2), 2);
+  return 2 * 6371.0088 * asin(sqrt(a.clamp(0, 1)));
+}
