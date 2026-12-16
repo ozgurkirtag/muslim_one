@@ -5,7 +5,10 @@ on:
       mode:
         type: choice
         required: true
-        options: [validate-tr, listing-tr, production]
+        options: [validate-tr, listing-tr, production, validate-candidate, submit-candidate]
+      digest:
+        description: Candidate modes require the verified AAB SHA-256
+        type: string
       version_code:
         description: Tested internal version code (required to commit)
         type: string
@@ -30,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: python3 -B -m unittest play.test_release
+      - run: python3 -B -m unittest play.test_release play.test_candidate
       - uses: google-github-actions/auth@v3
         id: auth
         with:
@@ -43,6 +46,12 @@ jobs:
         env:
           PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
           PLAY_MODE: ${{ inputs.mode }}
+          DIGEST: ${{ inputs.digest }}
           BUILD_CODE: ${{ inputs.version_code }}
           APPROVAL: ${{ inputs.approval }}
-        run: python3 -B play/release.py
+        run: |
+          if [[ "$PLAY_MODE" == *-candidate ]]; then
+            python3 -B -m play.candidate
+          else
+            python3 -B play/release.py
+          fi

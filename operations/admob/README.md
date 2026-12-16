@@ -6,3 +6,13 @@ Rapor AdMob ağı içindir. Son 90 günün başladığı ay başından yayıncı
 Özet sayfası dün, son 7 gün, son 30 gün ve kapanan son günün ait olduğu ayı gösterir. Rapor değiştikçe eski satırlar saklanır. Sütunları ve tablo başlıklarını elle değiştirmeyin. Tutarlar yayıncı para birimiyle saklanır. Hesabın para birimi veya saat dilimi değişirse geçmişi ayrı tutun. Uygulama listesi büyüdüğünde raporun satır sınırına yaklaşıp yaklaşmadığını denetleyin. AdMob'un resmi [networkReport](https://developers.google.com/admob/api/reference/rest/v1/accounts.networkReport/generate) ve [OAuth](https://developers.google.com/identity/protocols/oauth2#expiration) belgelerine bakın.
 
 installAdMob fonksiyonunu aynı hesapta tekrar çalıştırmak ikinci tetikleyici açmaz. GitHub yedeği ve Apps Script ayrı kopyalardır. GitHub iş akışları rapor indirmez, izin belirteçlerine erişmez. Raporun güncelleme zamanı Özet sayfasında görünür. Otomatik çalışmanın yetkisi iptal edilirse aynı hesapla yeniden yetkilendirme gerekir.
+
+## OAuth test süresini kaldırma
+
+Mevcut standart Cloud projesinde Google Auth Platform → Audience altında External ve Testing seçiliyken rapor, e-tablo ve zamanlama kapsamları yedi günlük izin süresine tabidir. Tetikleyicinin her gün çalışması bu süreyi uzatmaz.
+
+Mevcut proje için ücretsiz seçenek, uygulama sahibinin onayıyla OAuth yayın durumunu In production yapmak ve rapor sahibinin Apps Script’te installAdMob işlevini yeniden yetkilendirmesidir. Önce proje kapsamlarını ve bağlı istemcileri kontrol edin. Bu değişiklik Play yayını veya e-tablo paylaşımı yapmaz. Yalnızca kendiniz kullanıyorsanız kişisel kullanım istisnası geçerli olabilir. Google yine de uyarı gösterebilir veya doğrulama isteyebilir. Raporu herkese açık web uygulaması olarak dağıtmayın. İlk çalışmayı ve sekizinci gün otomatik çalışmasını kontrol edin. İptal, hesap güvenlik değişiklikleri ve erişim kısıtları yeniden yetkilendirme gerektirebilir.
+
+Yeni tek kullanıcılı bir uygulama oluşturulacaksa Personal modu yalnızca oluşturucuya açıktır ve test süresi yoktur. Mevcut External uygulaması bu moda çevrilemez. Mevcut Play WIF hesabına reklam raporu erişimi vermeyin.
+
+[Google Auth Platform ve yayın durumları](https://support.google.com/cloud/answer/15549945?hl=en) · [Kişisel kullanım istisnası](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) · [Yetki süresinin dolması](https://developers.google.com/identity/protocols/oauth2#expiration)

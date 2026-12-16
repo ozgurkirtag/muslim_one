@@ -21,6 +21,8 @@ def api(method, path, body=None):
     binary = isinstance(body, bytes)
     headers = {'Authorization': 'Bearer ' + os.environ['PLAY_TOKEN'],
                'Content-Type': 'application/octet-stream' if binary else 'application/json'}
+    if binary and body.startswith(b'\x89PNG\r\n\x1a\n'):
+        headers['Content-Type'] = 'image/png'
     if body is not None and not binary:
         body = json.dumps(body).encode()
     request = Request(HOST + path, data=body, headers=headers, method=method)

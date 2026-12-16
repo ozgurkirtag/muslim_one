@@ -27,3 +27,9 @@ Mevcut `GCP_WORKLOAD_IDENTITY_PROVIDER` ve `GCP_SERVICE_ACCOUNT` değişkenleri 
 ## Veri güvenliği
 
 [Beyan, kontroller ve CSV](safety/README.md). 1.2.1 ile şehir araması ve IANA saat dilimi cihazda işlenir. Eski kanalları da hesaba katın.
+
+## 1.3.0+10 geçişi
+
+Bu sürüm için Play Console approval iş akışındaki `validate-candidate` seçeneği imzalı AAB'nin SHA-256 değerini Play'den tekrar okur. Üretim 8, Alpha 4 ve dahili 10 dışında bir kanal, taslak veya kademeli yayın görürse durur. İki mağaza kaydını, ekran görüntülerini ve sürüm notlarını geçici bir düzenlemede kontrol eder. Play doğrulama işlemi sonrasında düzenlemeyi siler. Mevcut görseller silinmez.
+
+`submit-candidate` aynı kontrolleri tekrarlar. Yayın sahibinin onayı, bekleyen Play incelemesi kontrolü, imzalı pakette izin doğrulaması, başarılı deneme ve aynı Git revizyonu gereklidir. Onay girişi `alpha production store 10 <tam Git SHA>` biçimindedir. Hedefler Alpha ve üretim kanalları ile Türkçe ve İngilizce mağaza kayıtlarıdır. Aynı kod başka sürümde tekrar kullanılamaz. Eski paketler yayından kalktıktan sonra Uygulama içeriği ile veri güvenliği beyanını yeniden kontrol edin.
