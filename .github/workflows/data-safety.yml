@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: python3 -B -m unittest play.safety.test_form
+      - run: python3 -B -m unittest play.safety.test_form play.safety.test_review
       - run: python3 -B play/safety/form.py
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -49,6 +49,11 @@ jobs:
         run: |
           curl -fsSL 'https://androidpublisher.googleapis.com/$discovery/rest?version=v3' |
             jq -e '.resources.applications.methods.dataSafety.httpMethod=="POST" and .schemas.SafetyLabelsUpdateRequest.properties.safetyLabels.type=="string"'
+      - name: Read Play release lifecycle states
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          REQUESTED_MODE: ${{ inputs.mode }}
+        run: python3 -B play/safety/review.py
       - name: Approved declaration only
         if: inputs.mode == 'submit'
         env:
