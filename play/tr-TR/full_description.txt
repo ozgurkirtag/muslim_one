@@ -1,15 +1,15 @@
-Muslim One - Zikirmatik ile günlük zikirlerinizi sayın, şehrinizin namaz vakitlerine bakın ve Ramazan imsakiyesini yılın her günü açın. Hesap oluşturmanız gerekmez.
+Muslim One ile dijital tesbihte hedef belirleyin, günlük zikrinizi takip edin ve şehrinizin namaz vakitlerini görün. Üyelik gerekmez.
 
 Zikirmatik ve dijital tesbih
 Zikrinizi seçin, hedef belirleyin ve kaldığınız yerden devam edin. Ses ve titreşim tercihlerinizi ayarlayın. Günlük zikir programlarını ve Esmaül Hüsna’yı keşfedin.
+
+Namaz vakitleri ve kıble pusulası
+Namaz vakitleri için şehir seçin ve internet üzerinden günlük vakitleri görüntüleyin. Konum izni ve uyumlu sensörlerle kıble yönünü, Kâbe’ye olan uzaklığı ve pusula güvenilirliğini kontrol edin.
 
 Ramazan imsakiyesi
 Şehrinizi çevrimdışı arayın. Sahur vakti için hatırlatıcı kurun, imsaka kalan süreyi ve iftar vakti için geri sayımı izleyin. Aylık tabloyu internet olmadan görüntüleyin ve metin olarak paylaşın. Sahur ve iftar dualarına ulaşın. İsterseniz oruç tuttuğunuz günleri cihazınızda işaretleyin.
 
 Hicri takvim ve dini günler
 Miladi ve Hicri tarihleri aynı tabloda görün. Kandiller, bayramlar, arefe, Aşure Günü ve Hicri yılbaşı için kalan günleri takip edin. Bildirimler isteğe bağlıdır. Hilal gözlemine göre takvimi iki güne kadar ileri veya geri alabilirsiniz.
-
-Namaz vakitleri ve kıble pusulası
-Namaz vakitleri için şehir seçin ve internet üzerinden günlük vakitleri görüntüleyin. Konum izni ve uyumlu sensörlerle kıble yönünü, Kâbe’ye olan uzaklığı ve pusula güvenilirliğini kontrol edin.
 
 İmsakiye vakitleri cihazda hesaplanır. Yöntem ve konum nedeniyle yerel takvimle farklar olabilir. Vakitleri yerel kaynaklardan doğrulayın. Android güç tasarrufu bildirimleri geciktirebilir.

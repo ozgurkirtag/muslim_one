@@ -1,15 +1,15 @@
-Keep your daily dhikr, prayer times and Ramadan timetable together in Muslim One. No account is required.
+Use the digital tasbih, follow prayer times in your city and find the Qibla with Muslim One. No account is required.
 
 Digital tasbih
 Set a target, count each remembrance and pick up where you left off. Choose sound and vibration settings, explore daily dhikr and read the names of Allah.
+
+Prayer times and Qibla compass
+Choose a city to look up daily prayer times online. With location permission and compatible sensors, check the direction and distance to the Kaaba and see compass accuracy warnings.
 
 Your Ramadan timetable
 Find a city offline and view the full month at any time of year. See when suhoor ends and how long remains until iftar. Set optional reminders, read duas for suhoor and iftar and mark fasts on your device. Share the timetable as text without your personal fast history.
 
 Hijri calendar
 See Gregorian and Hijri dates side by side. Follow the nights of observance, Eid al-Fitr, Eid al-Adha, Arafah, Ashura and the Islamic New Year. Turn reminders on when needed and adjust the calendar by up to two days for local moon sightings.
-
-Prayer times and Qibla compass
-Choose a city to look up daily prayer times online. With location permission and compatible sensors, check the direction and distance to the Kaaba and see compass accuracy warnings.
 
 Ramadan times are calculated offline. Methods and locations can produce differences, so check times against your local authority. Android power management may delay reminders.
