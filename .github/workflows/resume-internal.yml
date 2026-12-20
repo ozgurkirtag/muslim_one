@@ -1,0 +1,56 @@
+name: Resume verified internal upload
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Type internal 12 to upload the tested 1.4.1 bundle
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+concurrency:
+  group: muslim-one-play
+  cancel-in-progress: false
+jobs:
+  resume:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.run_attempt == 1 && inputs.approval == 'internal 12'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: muslim-one-signed-builds
+          github-token: ${{ github.token }}
+          run-id: '50664264725'
+          path: build/app/outputs/bundle/release
+      - name: Require successful offline test and unchanged build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/50686180886 --jq .conclusion)" = success
+          bundle=build/app/outputs/bundle/release/app-release.aab
+          echo "19ae9aecf02cb7169e1da0d82e6e115db9a224ae90acb50220be3f8807130b7f  $bundle" | sha256sum -c -
+          jarsigner -verify "$bundle" | grep -F 'jar verified.'
+          python3 -B -m unittest play.test_release play.safety.test_review
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Verify review status and upload only to internal testing
+        env:
+          PLAY_MODE: internal
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          BUILD_CODE: '12'
+          BUILD_NAME: 1.4.1
+        run: |
+          REQUESTED_MODE=submit python3 -B play/safety/review.py
+          python3 -B play/release.py
