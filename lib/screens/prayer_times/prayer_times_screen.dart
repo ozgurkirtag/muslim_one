@@ -1,3 +1,4 @@
+import '../home/progress.dart';
 import '../calendar/almanac.dart';
 import '../calendar/reminders.dart';
 import 'place.dart';
@@ -341,6 +342,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         );
         _loading = false;
       });
+      final row=_data!;
+      if(widget.clock==null) {
+        unawaited(updatePrayerWidget(prefs, live:[row.fajr,row.sunrise,row.dhuhr,row.asr,row.maghrib,row.isha], source:_city));
+      }
       _checkTomorrow();
     } catch (error) {
       if (!mounted || token != _request) return;
@@ -493,6 +498,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_savedCityKey, jsonEncode(selected.toJson()));
+    await updatePrayerWidget(prefs);
     await refreshReminders();
     if (!mounted) return;
     setState(() => _city = selected);

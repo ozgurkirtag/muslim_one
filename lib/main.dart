@@ -22,10 +22,27 @@ Future<void> main() async {
 
   await AppLocaleController.instance.load();
   runApp(const MuslimOneApp());
-  WidgetsBinding.instance.addPostFrameCallback((_) {
+  bridge.setMethodCallHandler((call) async {
+    if (call.method == "open") openWidget(call.arguments);
+  });
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
     ads.initialize();
     refreshReminders();
+    try {
+      openWidget(await bridge.invokeMethod<String>("initial"));
+    } catch (_) {}
   });
+}
+
+final appNav = GlobalKey<NavigatorState>();
+void openWidget(Object? route) {
+  if (route == AppRoutes.digitalTasbih || route == AppRoutes.prayerTimes) {
+    final nav = appNav.currentState;
+    if (nav == null) return;
+    nav.popUntil((r) => r.isFirst || r.settings.name == route);
+    if (nav.canPop()) return;
+    nav.pushNamed(route as String);
+  }
 }
 
 class MuslimOneApp extends StatelessWidget {
@@ -37,6 +54,7 @@ class MuslimOneApp extends StatelessWidget {
       listenable: AppLocaleController.instance,
       builder: (context, _) {
         return MaterialApp(
+          navigatorKey: appNav,
           onGenerateTitle: (context) =>
               Localizations.localeOf(context).languageCode == 'tr'
               ? 'Muslim One - Zikirmatik'

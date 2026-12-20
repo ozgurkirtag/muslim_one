@@ -23,6 +23,16 @@ class CalendarAlarm : BroadcastReceiver() {
             Intent(c, CalendarAlarm::class.java).setAction(channel).putExtra("index", i),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+        private fun next(hour: Int): Long {
+            val time = java.util.Calendar.getInstance()
+            time.set(java.util.Calendar.HOUR_OF_DAY,hour)
+            time.set(java.util.Calendar.MINUTE,0)
+            time.set(java.util.Calendar.SECOND,0)
+            time.set(java.util.Calendar.MILLISECOND,0)
+            if (time.timeInMillis<=System.currentTimeMillis()) time.add(java.util.Calendar.DATE,1)
+            return time.timeInMillis
+        }
+
         fun schedule(c: Context, json: String): Boolean {
             val items = JSONArray(json)
             val prefs = c.getSharedPreferences(channel, Context.MODE_PRIVATE)
@@ -30,7 +40,11 @@ class CalendarAlarm : BroadcastReceiver() {
             val old = JSONArray(prefs.getString("items","[]") ?: "[]")
             for (i in 0 until old.length()) manager.cancel(intent(c,i))
             val permitted = items.length() == 0 || allowed(c)
-            prefs.edit().putString("items", if (permitted) json else "[]").apply()
+            for (i in 0 until items.length()) {
+                val row=items.getJSONObject(i)
+                if(row.has("dailyHour")) row.put("at",next(row.getInt("dailyHour")))
+            }
+            prefs.edit().putString("items", if (permitted) items.toString() else "[]").apply()
             if (!permitted || items.length() == 0) return permitted
             for (i in 0 until items.length()) {
                 val at = items.getJSONObject(i).getLong("at")
@@ -48,9 +62,18 @@ class CalendarAlarm : BroadcastReceiver() {
             return
         }
         val index = event.getIntExtra("index",-1)
-        val item = JSONArray(json).optJSONObject(index) ?: return
+        val rows=JSONArray(json)
+        val item = rows.optJSONObject(index) ?: return
         val now = System.currentTimeMillis()
-        if (!allowed(c) || now - item.getLong("at") !in 0L..1800000L ||
+        val due=item.getLong("at")
+        if (now<due || !allowed(c)) return
+        if(item.has("dailyHour")){
+            val at=next(item.getInt("dailyHour"))
+            item.put("at",at)
+            c.getSharedPreferences(channel,0).edit().putString("items",rows.toString()).apply()
+            c.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,intent(c,index))
+        }
+        if (now - due !in 0L..1800000L ||
             now >= item.optLong("until", Long.MAX_VALUE)) return
         val tap = PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

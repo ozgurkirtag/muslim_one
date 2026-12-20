@@ -1,3 +1,4 @@
+import '../home/progress.dart';
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -32,7 +33,7 @@ class DigitalTasbihScreen extends StatefulWidget {
   State<DigitalTasbihScreen> createState() => _DigitalTasbihScreenState();
 }
 
-class _DigitalTasbihScreenState extends State<DigitalTasbihScreen> {
+class _DigitalTasbihScreenState extends State<DigitalTasbihScreen> with WidgetsBindingObserver {
   static const Color _background = Color(0xFF090909);
   static const Color _surface = Color(0xFF151515);
   static const Color _surfaceSoft = Color(0xFF1E1E1E);
@@ -88,6 +89,7 @@ class _DigitalTasbihScreenState extends State<DigitalTasbihScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _target = widget.initialTarget;
     _dhikrName = widget.initialDhikrName;
     _loadSavedSession();
@@ -159,9 +161,11 @@ class _DigitalTasbihScreenState extends State<DigitalTasbihScreen> {
     }
 
     await Future.wait(operations);
+    notifyProgress();
   }
 
   Future<void> _incrementCount() async {
+    unawaited(recordTap(DateTime.now()));
     final completedNow =
         widget.enableCompletionMode && (_count + 1 >= _target);
 
@@ -515,7 +519,24 @@ class _DigitalTasbihScreenState extends State<DigitalTasbihScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if(state==AppLifecycleState.resumed && !widget.enableCompletionMode) {
+      _resume();
+    }
+  }
+  Future<void> _resume() async {
+    final p=await SharedPreferences.getInstance();
+    await p.reload();
+    if(mounted) {
+      setState((){
+      _count=p.getInt(_countKey)??_count;
+      _targetMessageShown=_count>=_target;
+    });
+    }
+  }
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _audioPlayer.dispose();
     super.dispose();
   }

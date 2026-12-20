@@ -77,6 +77,21 @@ List<Map<String, Object>> reminders(
       }
     }
   }
+  for (final key in ['morning', 'evening']) {
+    if (p.getBool(key) != true) continue;
+    final hour = key == 'morning' ? 8 : 20;
+    final local = DateTime.fromMillisecondsSinceEpoch(
+      now.millisecondsSinceEpoch,
+    );
+    DateTime at(int n) =>
+        DateTime(local.year, local.month, local.day + n, hour);
+    result.add({
+      'at': (at(0).isAfter(local) ? at(0) : at(1)).millisecondsSinceEpoch,
+      'dailyHour': hour,
+      'title': 'Muslim One',
+      'body': p.getString('dailyReminderText') ?? 'Time for dhikr',
+    });
+  }
   result.sort((a, b) => (a['at'] as int).compareTo(b['at'] as int));
   return result;
 }
@@ -85,7 +100,11 @@ Future<bool> refreshReminders({bool request = false}) async {
   try {
     final p = await SharedPreferences.getInstance();
     if (!request &&
-        !options.any((key) => p.getBool(key) == true) &&
+        ![
+          'morning',
+          'evening',
+          ...options,
+        ].any((key) => p.getBool(key) == true) &&
         p.getBool('scheduled') != true) {
       return true;
     }
