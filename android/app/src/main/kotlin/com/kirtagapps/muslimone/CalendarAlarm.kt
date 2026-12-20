@@ -23,10 +23,10 @@ class CalendarAlarm : BroadcastReceiver() {
             Intent(c, CalendarAlarm::class.java).setAction(channel).putExtra("index", i),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        private fun next(hour: Int): Long {
+        private fun next(hour: Int, minute: Int): Long {
             val time = java.util.Calendar.getInstance()
             time.set(java.util.Calendar.HOUR_OF_DAY,hour)
-            time.set(java.util.Calendar.MINUTE,0)
+            time.set(java.util.Calendar.MINUTE,minute)
             time.set(java.util.Calendar.SECOND,0)
             time.set(java.util.Calendar.MILLISECOND,0)
             if (time.timeInMillis<=System.currentTimeMillis()) time.add(java.util.Calendar.DATE,1)
@@ -42,7 +42,7 @@ class CalendarAlarm : BroadcastReceiver() {
             val permitted = items.length() == 0 || allowed(c)
             for (i in 0 until items.length()) {
                 val row=items.getJSONObject(i)
-                if(row.has("dailyHour")) row.put("at",next(row.getInt("dailyHour")))
+                if(row.has("dailyHour")) row.put("at",next(row.getInt("dailyHour"),row.optInt("dailyMinute",0)))
             }
             prefs.edit().putString("items", if (permitted) items.toString() else "[]").apply()
             if (!permitted || items.length() == 0) return permitted
@@ -68,7 +68,7 @@ class CalendarAlarm : BroadcastReceiver() {
         val due=item.getLong("at")
         if (now<due || !allowed(c)) return
         if(item.has("dailyHour")){
-            val at=next(item.getInt("dailyHour"))
+            val at=next(item.getInt("dailyHour"),item.optInt("dailyMinute",0))
             item.put("at",at)
             c.getSharedPreferences(channel,0).edit().putString("items",rows.toString()).apply()
             c.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,intent(c,index))

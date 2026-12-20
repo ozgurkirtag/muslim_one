@@ -110,6 +110,47 @@ class _DailyPanelState extends State<DailyPanel> with WidgetsBindingObserver {
     }
   }
 
+  TimeOfDay timeFor(String key) {
+    final n = reminderMinutes(prefs!, key);
+    return TimeOfDay(hour: n ~/ 60, minute: n % 60);
+  }
+
+  Future<void> chooseTime(String key) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: timeFor(key),
+    );
+    if (picked == null || !mounted || saving) return;
+    final p = prefs!;
+    final old = reminderMinutes(p, key);
+    setState(() => saving = true);
+    try {
+      final saved = await p.setInt(
+        '${key}Minutes',
+        picked.hour * 60 + picked.minute,
+      );
+      if (!saved || (p.getBool(key) == true && !await refreshReminders())) {
+        await p.setInt('${key}Minutes', old);
+        await refreshReminders();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                t(
+                  'Saat kaydedilemedi. Bildirim iznini kontrol edin.',
+                  'Could not save time. Check notification permission.',
+                  'Gagal menyimpan waktu. Periksa izin notifikasi.',
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
   Future<void> toggle(String key, bool value) async {
     final p = prefs!;
     setState(() => saving = true);
@@ -281,8 +322,14 @@ class _DailyPanelState extends State<DailyPanel> with WidgetsBindingObserver {
                 SwitchListTile(
                   title: Text(
                     k == 'morning'
-                        ? '${t('Sabah', 'Morning', 'Pagi')} · 08:00'
-                        : '${t('Akşam', 'Evening', 'Malam')} · 20:00',
+                        ? t('Sabah', 'Morning', 'Pagi')
+                        : t('Akşam', 'Evening', 'Malam'),
+                  ),
+                  secondary: OutlinedButton.icon(
+                    key: ValueKey('time-$k'),
+                    onPressed: saving ? null : () => chooseTime(k),
+                    icon: const Icon(Icons.schedule, size: 16),
+                    label: Text(timeFor(k).format(context)),
                   ),
                   value: p.getBool(k) ?? false,
                   onChanged: saving ? null : (v) => toggle(k, v),

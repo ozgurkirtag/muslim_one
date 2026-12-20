@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import '../calendar/reminders.dart';
+import 'surfaces.dart';
 import 'verses.dart';
 
 typedef Reading = ({String title, String body, String source});
@@ -311,12 +311,10 @@ class _GalleryState extends State<Gallery> {
       final image = await boundary.toImage(pixelRatio: 1.5);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
-      if (await bridge.invokeMethod<bool>('card', {
-            'png': bytes!.buffer.asUint8List(),
-            'text':
-                '${item.title}\n${item.body}\n${item.source}\n\nMuslim One · $install',
-          }) !=
-          true) {
+      if (!await surfaces.share(
+        bytes!.buffer.asUint8List(),
+        '${item.title}\n${item.body}\n${item.source}\n\nMuslim One · $install',
+      )) {
         throw StateError('share');
       }
     } catch (_) {

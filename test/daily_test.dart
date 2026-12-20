@@ -8,6 +8,32 @@ import 'package:muslim_one/screens/calendar/reminders.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test(
+    'Custom reminders persist minutes, including midnight and rollover',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'morningMinutes': 0,
+        'eveningMinutes': 18 * 60 + 47,
+      });
+      final p = await SharedPreferences.getInstance();
+      final now = DateTime(2026, 12, 31, 18, 46);
+      final city = selectedCity(p);
+      expect(reminders(p, city, now), isEmpty);
+      await p.setBool('morning', true);
+      await p.setBool('evening', true);
+      await p.reload();
+      final rows = reminders(p, city, now);
+      expect(rows.first['dailyMinute'], 47);
+      expect(
+        rows.first['at'],
+        DateTime(2026, 12, 31, 18, 47).millisecondsSinceEpoch,
+      );
+      expect(rows.last['at'], DateTime(2027, 1, 1).millisecondsSinceEpoch);
+      await p.setInt('morningMinutes', 1440);
+      expect(reminderMinutes(p, 'morning'), 480);
+    },
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
   test('Daily totals survive reset and cross year boundaries', () async {
     SharedPreferences.setMockInitialValues({'digital_tasbih_count': 17});
@@ -72,6 +98,14 @@ void main() {
       await tester.tap(find.text('Last 7 days & reminders'));
       await tester.pumpAndSettle();
       expect(find.byType(SwitchListTile), findsNWidgets(2));
+      await tester.tap(find.byKey(const ValueKey('time-morning')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      final p = await SharedPreferences.getInstance();
+      expect(p.getInt('morningMinutes'), 480);
+      expect(p.getBool('morning'), isNot(true));
       await tester.pumpWidget(const SizedBox());
     },
   );

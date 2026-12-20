@@ -26,6 +26,11 @@ PrayerCity selectedCity(SharedPreferences p) {
 int correction(SharedPreferences p) =>
     (p.getInt('hijriOffset') ?? 0).clamp(-2, 2);
 const options = ['sahur', 'iftar', 'holy'];
+int reminderMinutes(SharedPreferences p, String key) {
+  final n = p.getInt('${key}Minutes');
+  return n != null && n >= 0 && n < 1440 ? n : (key == 'morning' ? 8 : 20) * 60;
+}
+
 List<Map<String, Object>> reminders(
   SharedPreferences p,
   PrayerCity place,
@@ -79,15 +84,17 @@ List<Map<String, Object>> reminders(
   }
   for (final key in ['morning', 'evening']) {
     if (p.getBool(key) != true) continue;
-    final hour = key == 'morning' ? 8 : 20;
+    final minutes = reminderMinutes(p, key);
+    final hour = minutes ~/ 60;
     final local = DateTime.fromMillisecondsSinceEpoch(
       now.millisecondsSinceEpoch,
     );
     DateTime at(int n) =>
-        DateTime(local.year, local.month, local.day + n, hour);
+        DateTime(local.year, local.month, local.day + n, hour, minutes % 60);
     result.add({
       'at': (at(0).isAfter(local) ? at(0) : at(1)).millisecondsSinceEpoch,
       'dailyHour': hour,
+      'dailyMinute': minutes % 60,
       'title': 'Muslim One',
       'body': p.getString('dailyReminderText') ?? 'Time for dhikr',
     });

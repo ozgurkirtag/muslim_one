@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'surfaces.dart';
 import 'dart:convert';
 import 'package:adhan_dart/adhan_dart.dart';
 import 'package:flutter/foundation.dart';
@@ -29,7 +30,7 @@ void notifyProgress() {
 
 Future<void> refreshCounter() async {
   try {
-    await bridge.invokeMethod('counter');
+    await surfaces.refresh();
   } catch (_) {}
 }
 
@@ -78,7 +79,7 @@ Future<void> updatePrayerWidget(
     if (live != null) {
       await p.setString('verifiedClock', jsonEncode([id, dayKey(now), live]));
     }
-    if (await bridge.invokeMethod<bool>('hasPrayer') != true) return;
+    if (!await surfaces.hasPrayer()) return;
     final data = <String, Object>{'zone': city.zone, 'name': city.name};
     final saved = jsonDecode(p.getString('verifiedClock') ?? 'null');
     if (saved is List && saved[0] == id && saved[1] == dayKey(now)) {
@@ -92,7 +93,7 @@ Future<void> updatePrayerWidget(
       } catch (_) {}
     }
     if (id == jsonEncode(selectedCity(p).toJson())) {
-      await bridge.invokeMethod('prayers', jsonEncode(data));
+      await surfaces.publishTimes(jsonEncode(data));
     }
   } catch (_) {}
 }
