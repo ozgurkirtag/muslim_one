@@ -39,19 +39,30 @@ DART
 flutter pub get
 flutter build apk --debug --target-platform android-x64 -t lib/sample_preview.dart
 # Use the same emulator setup but with Google APIs, networking and no release credentials.
-sed '/^adb root/,$d;s/;default;/;google_apis;/' operations/release-device.sh > /tmp/start-emulator
+(cd android && bash gradlew --stop)
+ulimit -c 0
+sed '/^adb root/,$d;s/;default;/;google_apis;/;s/-gpu swiftshader_indirect/-gpu swiftshader -feature -Vulkan -memory 2048 -cores 2/' operations/release-device.sh > /tmp/start-emulator
 source /tmp/start-emulator
 set +x
 adb wait-for-device
 adb shell input keyevent 82
+adb shell wm size 720x1280
+adb shell wm density 300
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
 adb logcat -c
+adb logcat -v brief > /tmp/log &
 adb install build/app/outputs/flutter-apk/app-debug.apk
-adb shell am start -W -n com.kirtagapps.muslimone/.MainActivity
-sleep 33
-adb exec-out screencap -p > evidence/home.png
-sleep 135
-adb exec-out screencap -p > evidence/settings-break.png
-adb logcat -d > /tmp/log
-grep -E 'QA_SAMPLE|Banner: |E flutter|FATAL EXCEPTION' /tmp/log |cut -c1-185|tail -26 || true
+adb shell am start -n com.kirtagapps.muslimone/.MainActivity
+for i in {1..44}; do
+  sleep 5
+  if ! kill -0 "$emu"; then tail -12 /tmp/emu.log; break; fi
+  if [[ "$i" == 7 ]]; then adb exec-out screencap -p > evidence/home.png || true; fi
+  if grep -q 'QA_SAMPLE_EVENT: Shown' /tmp/log; then
+    adb exec-out screencap -p > evidence/section-break.png || true
+    break
+  fi
+done
+grep -E 'QA_SAMPLE|Banner: |E/flutter|E\(flutter|FATAL EXCEPTION|Failed to load ad|Ads.*[Ee]rror' /tmp/log |cut -c1-185|tail -26 || true
 grep -q 'QA_SAMPLE_BANNER: ca-app-pub-3940256099942544/9214589741' /tmp/log
 grep -q 'QA_SAMPLE_EVENT: Shown' /tmp/log
