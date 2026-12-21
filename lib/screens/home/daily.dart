@@ -7,6 +7,11 @@ import '../calendar/reminders.dart';
 import '../calendar/almanac.dart';
 import 'cards.dart';
 import 'progress.dart';
+import 'prayer_header.dart';
+import 'tiles.dart';
+import '../../core/localization/app_localization.dart';
+import '../calendar/calendar_screen.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 class DailyPanel extends StatefulWidget {
   const DailyPanel({super.key});
@@ -199,199 +204,486 @@ class _DailyPanelState extends State<DailyPanel> with WidgetsBindingObserver {
       context,
       MaterialPageRoute<void>(builder: (_) => Gallery(entries, lang, index)),
     );
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xff526557)),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xff123934), Color(0xff10191f)],
+    final tasbihTitle = AppLocalization.text(context, const {
+      'tr': 'Dijital Zikirmatik',
+      'en': 'Digital Tasbih',
+      'ar': 'المسبحة الرقمية',
+      'fr': 'Tasbih numérique',
+      'de': 'Digitaler Tasbih',
+      'es': 'Tasbih digital',
+      'id': 'Tasbih Digital',
+      'ms': 'Tasbih Digital',
+      'ur': 'ڈیجیٹل تسبیح',
+      'ru': 'Цифровой тасбих',
+    });
+    final qiblaTitle = AppLocalization.text(context, const {
+      'tr': 'Kıble Bulucu',
+      'en': 'Qibla Finder',
+      'ar': 'محدد القبلة',
+      'fr': 'Direction de la Qibla',
+      'de': 'Qibla-Finder',
+      'es': 'Buscador de Qibla',
+      'id': 'Penunjuk Kiblat',
+      'ms': 'Penentu Kiblat',
+      'ur': 'قبلہ نما',
+      'ru': 'Определение Киблы',
+    });
+    final asmaTitle = AppLocalization.text(context, const {
+      'tr': 'Esmaül Hüsna',
+      'en': 'Asma ul Husna',
+      'ar': 'أسماء الله الحسنى',
+      'fr': 'Les beaux noms d’Allah',
+      'de': 'Allahs schönste Namen',
+      'es': 'Los bellos nombres de Allah',
+      'id': 'Asmaul Husna',
+      'ms': 'Asmaul Husna',
+      'ur': 'اسمائے حسنیٰ',
+      'ru': 'Прекрасные имена Аллаха',
+    });
+    final dailyTitle = AppLocalization.text(context, const {
+      'tr': 'Günlük Zikir',
+      'en': 'Daily Dhikr',
+      'ar': 'الذكر اليومي',
+      'fr': 'Dhikr quotidien',
+      'de': 'Täglicher Dhikr',
+      'es': 'Dhikr diario',
+      'id': 'Zikir Harian',
+      'ms': 'Zikir Harian',
+      'ur': 'روزانہ ذکر',
+      'ru': 'Ежедневный зикр',
+    });
+    final reciteTitle = AppLocalization.text(
+      context,
+      AppLocalization.pageTitle,
+    );
+    final tr = lang == 'tr';
+    final zone = tz.getLocation(selectedCity(p).zone);
+    final hijri = Hijri.at(tz.TZDateTime.now(zone), correction(p)).label(tr);
+    Future<void> route(String path) async {
+      await Navigator.pushNamed(context, path);
+      if (mounted) await load();
+    }
+
+    Future<void> calendar(bool hijri) async {
+      final theme = Theme.of(context);
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => Theme(
+            data: theme,
+            child: CalendarScreen(calendar: hijri),
+          ),
         ),
+      );
+      if (mounted) await load();
+    }
+
+    void detail(String title, WidgetBuilder child) {
+      final theme = Theme.of(context);
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => Theme(
+            data: theme,
+            child: Scaffold(
+              appBar: AppBar(
+                title: Text(title),
+                toolbarHeight: MediaQuery.textScalerOf(context).scale(64),
+              ),
+              body: SafeArea(
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [Builder(builder: child)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final remindersTitle = t('Hatırlatmalar', 'Reminders', 'Pengingat');
+    final widgetTitle = t('Widget’lar', 'Widgets', 'Widget');
+    final weekly = t('Haftalık özet', 'Weekly summary', 'Ringkasan mingguan');
+    final prayers = t('Dualar', 'Duas', 'Doa');
+    final sharing = t('Paylaşım kartları', 'Share cards', 'Kartu berbagi');
+    final active = values.where((n) => n > 0).length;
+    final summary = '$active / 7 ${t("gün", "days", "hari")}';
+    final countLabel = '$total ${t("zikir", "dhikr", "zikir")}';
+    final small = TextStyle(color: muted(context), fontSize: 16);
+    void showWeek() => detail(
+      weekly,
+      (c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$countLabel  ·  $summary',
+            style: TextStyle(
+              color: accent(c),
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          for (int i = 0; i < 7; i++)
+            Padding(
+              padding: const EdgeInsets.only(top: 24),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          MaterialLocalizations.of(
+                            c,
+                          ).formatShortMonthDay(plus(now, i - 6)),
+                          style: const TextStyle(fontSize: 17),
+                        ),
+                      ),
+                      Text(
+                        '${values[i]}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value:
+                        values[i] /
+                        values.fold<int>(1, (a, b) => a > b ? a : b),
+                    borderRadius: BorderRadius.circular(6),
+                    minHeight: 9,
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
-      child: Column(
+    );
+    void showReminders() => detail(
+      remindersTitle,
+      (c) => StatefulBuilder(
+        builder: (ctx, refresh) {
+          Future<void> update(Future<void> work) async {
+            refresh(() {});
+            await work;
+            if (ctx.mounted) refresh(() {});
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final k in ['morning', 'evening']) ...[
+                Panel(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          k == 'morning'
+                              ? t('Sabah', 'Morning', 'Pagi')
+                              : t('Akşam', 'Evening', 'Malam'),
+                        ),
+                        value: p.getBool(k) ?? false,
+                        onChanged: saving ? null : (v) => update(toggle(k, v)),
+                      ),
+                      OutlinedButton.icon(
+                        key: ValueKey('time-$k'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 52),
+                        ),
+                        onPressed: saving ? null : () => update(chooseTime(k)),
+                        icon: const Icon(Icons.schedule),
+                        label: Text(
+                          timeFor(k).format(ctx),
+                          style: const TextStyle(fontSize: 19),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              Text(
+                t(
+                  'Saatler telefonun yerel saatine göredir. Bildirimler kısa süre gecikebilir.',
+                  'Times follow your device clock. Delivery may be delayed.',
+                  'Waktu mengikuti perangkat. Notifikasi dapat terlambat.',
+                ),
+                style: small,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    void duas() => detail(
+      prayers,
+      (c) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ListTile(
-            leading: const Icon(
-              Icons.play_circle_outline,
-              color: gold,
-              size: 34,
-            ),
-            title: Text(
-              count == 0
-                  ? t('Zikirmatik', 'Tasbih', 'Tasbih')
-                  : t('Devam et', 'Continue', 'Lanjutkan'),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            subtitle: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Text(
-              '$count',
-              style: const TextStyle(fontSize: 25, color: gold),
-            ),
-            onTap: () async {
-              await Navigator.pushNamed(context, AppRoutes.digitalTasbih);
-              if (mounted) load();
-            },
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: [
-                InkWell(
-                  onTap: goal,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
+          for (int i = 0; i < 3; i++)
+            Builder(
+              builder: (_) {
+                final dua = readings(plus(now, i), lang)[1];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Panel(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text(goalTitle)),
-                        Text('${values.last} / $target'),
-                        const SizedBox(width: 10),
-                        const Icon(Icons.edit_outlined, color: gold, size: 18),
+                        Text(
+                          dua.body,
+                          style: const TextStyle(fontSize: 20, height: 1.5),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          dua.source,
+                          style: TextStyle(fontSize: 16, color: accent(c)),
+                        ),
                       ],
                     ),
                   ),
-                ),
-                LinearProgressIndicator(
-                  value: (values.last / target).clamp(0, 1),
-                  color: gold,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ],
+                );
+              },
             ),
-          ),
-          ExpansionTile(
-            title: Text(
-              t(
-                'Son 7 gün ve hatırlatmalar',
-                'Last 7 days & reminders',
-                '7 hari dan pengingat',
-              ),
-              style: const TextStyle(fontSize: 14),
-            ),
-            children: [
-              Text(
-                '$total · ${t("zikir", "dhikr", "zikir")}   •   ${values.where((n) => n > 0).length}/7 ${t("gün", "days", "hari")}',
-                style: const TextStyle(color: gold),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 8,
+        ],
+      ),
+    );
+    final clockTitle = t('Namaz vakitleri', 'Prayer times', 'Waktu Salat');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          label: clockTitle,
+          button: true,
+          child: PrayerHeader(p, () => route(AppRoutes.prayerTimes)),
+        ),
+        if (count > 0) ...[
+          const SizedBox(height: 14),
+          Panel(
+            featured: true,
+            tap: () => route(AppRoutes.digitalTasbih),
+            Row(
+              children: [
+                Icon(
+                  Icons.play_circle_fill_rounded,
+                  color: accent(context),
+                  size: 38,
                 ),
-                child: Row(
-                  children: [
-                    for (int i = 0; i < 7; i++)
-                      Expanded(
-                        child: Column(
-                          children: [
-                            FittedBox(child: Text('${values[i]}')),
-                            Container(
-                              height:
-                                  4 +
-                                  42 *
-                                      values[i] /
-                                      values.fold<int>(
-                                        1,
-                                        (a, b) => a > b ? a : b,
-                                      ),
-                              width: 12,
-                              margin: const EdgeInsets.symmetric(vertical: 5),
-                              decoration: BoxDecoration(
-                                color: values[i] > 0 ? gold : Colors.white24,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                            ),
-                            FittedBox(
-                              child: Text(
-                                MaterialLocalizations.of(
-                                  context,
-                                ).formatShortMonthDay(plus(now, i - 6)),
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ),
-                          ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t(
+                          'Kaldığın yerden devam et',
+                          'Continue where you left off',
+                          'Lanjutkan',
+                        ),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: ink(context),
                         ),
                       ),
-                  ],
-                ),
-              ),
-              for (final k in ['morning', 'evening'])
-                SwitchListTile(
-                  title: Text(
-                    k == 'morning'
-                        ? t('Sabah', 'Morning', 'Pagi')
-                        : t('Akşam', 'Evening', 'Malam'),
+                      const SizedBox(height: 4),
+                      Text(name, style: small),
+                    ],
                   ),
-                  secondary: OutlinedButton.icon(
-                    key: ValueKey('time-$k'),
-                    onPressed: saving ? null : () => chooseTime(k),
-                    icon: const Icon(Icons.schedule, size: 16),
-                    label: Text(timeFor(k).format(context)),
-                  ),
-                  value: p.getBool(k) ?? false,
-                  onChanged: saving ? null : (v) => toggle(k, v),
                 ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Text(
-                  t(
-                    'Telefon saatine göre yaklaşık zamanlar. Widget eklemek için telefonun ana ekranına basılı tutup Widget’lar → Muslim One yolunu izleyin.',
-                    'Approximate device times. Long press your home screen, then choose Widgets → Muslim One.',
-                    'Waktu mengikuti perangkat. Tekan lama layar utama, lalu pilih Widget → Muslim One.',
-                  ),
-                  style: const TextStyle(fontSize: 12, color: Colors.white70),
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 1, color: Colors.white12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              children: [
-                for (int j = 0; j < 4; j++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      showCheckmark: false,
-                      label: Text(entries[j].title),
-                      selected: j == index,
-                      onSelected: (_) => setState(() => index = j),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 72),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        color: accent(context),
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
+                ),
               ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
-            child: Text(
-              item.body.trim(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17, height: 1.55),
-            ),
-          ),
-          Text(
-            item.source,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: gold, fontSize: 13),
-          ),
-          TextButton.icon(
-            onPressed: gallery,
-            icon: const Icon(Icons.ios_share),
-            label: Text(
-              t(
-                'Paylaş · Tüm kartlar',
-                'Share · All cards',
-                'Bagikan · Semua kartu',
-              ),
             ),
           ),
         ],
-      ),
+        section(context, t('İbadet', 'Worship', 'Ibadah')),
+        Pair(
+          Tile(
+            tr ? 'Zikirmatik' : tasbihTitle,
+            Icons.touch_app_outlined,
+            () => route(AppRoutes.digitalTasbih),
+          ),
+          Tile(
+            qiblaTitle,
+            Icons.explore_outlined,
+            () => route(AppRoutes.qibla),
+            green: true,
+          ),
+        ),
+        Pair(
+          Tile(
+            asmaTitle,
+            Icons.auto_awesome_outlined,
+            () => route(AppRoutes.asmaNames),
+            green: true,
+          ),
+          Tile(prayers, Icons.volunteer_activism_outlined, duas),
+        ),
+        Pair(
+          Tile(
+            tr ? 'Bugün Ne Okumalıyım?' : reciteTitle,
+            Icons.menu_book_rounded,
+            () => route(AppRoutes.recitePrograms),
+          ),
+          Tile(
+            dailyTitle,
+            Icons.wb_sunny_outlined,
+            () => route(AppRoutes.dailyDhikr),
+            green: true,
+          ),
+        ),
+        Pair(
+          Tile(
+            t('Ramazan İmsakiyesi', 'Ramadan timetable', 'Jadwal Ramadan'),
+            Icons.nights_stay_outlined,
+            () => calendar(false),
+            green: true,
+          ),
+          Tile(
+            t('Hicri Takvim', 'Hijri calendar', 'Kalender Hijriah'),
+            Icons.calendar_month_outlined,
+            () => calendar(true),
+            detail: Text(hijri, style: small),
+          ),
+        ),
+        section(
+          context,
+          t('Günün seçkisi', 'Today’s reading', 'Bacaan hari ini'),
+        ),
+        Panel(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: tr ? 'Önceki' : 'Previous',
+                    onPressed: () => setState(() => index = (index + 3) % 4),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: accent(context),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: tr ? 'Sonraki' : 'Next',
+                    onPressed: () => setState(() => index = (index + 1) % 4),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                item.body.trim(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 19,
+                  height: 1.55,
+                  fontFamilyFallback: const [
+                    "Noto Naskh Arabic",
+                    "Noto Sans Arabic",
+                  ],
+                  color: ink(context),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(item.source, textAlign: TextAlign.center, style: small),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: gallery,
+                icon: const Icon(Icons.ios_share),
+                label: Text(t('Paylaş', 'Share', 'Bagikan')),
+              ),
+            ],
+          ),
+        ),
+        section(context, t('Zikir takibim', 'My progress', 'Progres saya')),
+        Pair(
+          Tile(
+            goalTitle,
+            Icons.flag_outlined,
+            goal,
+            detail: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${values.last} / $target', style: small),
+                const SizedBox(height: 10),
+                LinearProgressIndicator(
+                  value: target > 0 ? (values.last / target).clamp(0, 1) : 0,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ],
+            ),
+          ),
+          Tile(
+            weekly,
+            Icons.bar_chart_rounded,
+            showWeek,
+            green: true,
+            detail: Text('$countLabel\n$summary', style: small),
+          ),
+        ),
+        Panel(
+          tap: showReminders,
+          Row(
+            children: [
+              Icon(
+                Icons.notifications_none_rounded,
+                color: accent(context),
+                size: 28,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  remindersTitle,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+        section(context, t('Araçlar', 'Tools', 'Alat')),
+        Pair(
+          Tile(
+            widgetTitle,
+            Icons.widgets_outlined,
+            () => detail(widgetTitle, (_) => WidgetGuide(tr)),
+            green: true,
+          ),
+          Tile(sharing, Icons.collections_outlined, gallery),
+        ),
+      ],
     );
   }
 }

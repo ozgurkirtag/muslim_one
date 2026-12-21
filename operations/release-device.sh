@@ -46,11 +46,11 @@ check() {
   grep -Ei '(topResumedActivity|mResumedActivity).*com.kirtagapps.muslimone' /tmp/ui
   adb shell uiautomator dump /sdcard/window.xml
   adb exec-out cat /sdcard/window.xml > /tmp/window.xml
-  grep -Eq 'SubhanAllah|Daily goal|Günlük hedef|Last 7 days|MO-QA' /tmp/window.xml
+  grep -Eq 'SubhanAllah|Daily goal|Günlük hedef|Last 7 days|Muslim One|MO-QA' /tmp/window.xml
   echo "Foreground and rendered $1"
 }
 adb install old.apk
-check baseline 11
+check baseline 12
 adb shell am force-stop "$pkg"
 adb shell mkdir -p "$(dirname "$prefs")"
 adb shell "cat > $prefs" <<'XML'
@@ -63,10 +63,10 @@ adb shell "cat > $prefs" <<'XML'
 </map>
 XML
 adb shell "chown \$(stat -c %u /data/data/$pkg) $prefs $(dirname "$prefs"); restorecon $prefs"
-check seeded 11
+check seeded 12
 grep -q MO-QA /tmp/window.xml
 adb install -r new.apk
-check upgraded 12
+check upgraded 13
 grep -q MO-QA /tmp/window.xml
 adb exec-out cat "$prefs" > /tmp/prefs
 python3 - <<'PY'
@@ -78,12 +78,18 @@ print("Upgrade data OK")
 PY
 adb uninstall "$pkg"
 adb install new.apk
-check clean 12
+check clean 13
+adb shell input swipe 460 1850 460 465 550
+sleep 2
+adb exec-out screencap -p > evidence/features.png
+adb shell input swipe 460 1850 460 190 540
+sleep 2
+adb exec-out screencap -p > evidence/tools.png
 if grep -q MO-QA /tmp/window.xml; then exit 1; fi
-check restart 12
+check restart 13
 adb logcat -d -b crash > /tmp/crashes
 adb logcat -d > /tmp/log
 if grep -q "$pkg" /tmp/crashes || grep -E 'ANR in com.kirtagapps.muslimone|E/flutter.*Unhandled Exception|E flutter.*Unhandled Exception' /tmp/log; then
   echo "Crash, ANR or unhandled Flutter exception"; exit 1
 fi
-echo "Android 14 clean startup, restart and 11 to 12 upgrade OK"
+echo "Android 14 clean startup, restart and 12 to 13 upgrade OK"

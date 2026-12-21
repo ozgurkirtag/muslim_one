@@ -46,6 +46,16 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "initial" -> { result.success(destination); destination=null }
                     "counter" -> { DashWidgets.refresh(this); result.success(true) }
+                    "pin" -> {
+                        val accepted = runCatching {
+                            if (android.os.Build.VERSION.SDK_INT < 26) return@runCatching false
+                            val manager = android.appwidget.AppWidgetManager.getInstance(this)
+                            val type = if (call.arguments == true) PrayerWidget::class.java else CounterWidget::class.java
+                            manager.isRequestPinAppWidgetSupported &&
+                                manager.requestPinAppWidget(android.content.ComponentName(this, type), null, null)
+                        }.getOrDefault(false)
+                        result.success(accepted)
+                    }
                     "hasPrayer" -> result.success(DashWidgets.hasPrayer(this))
                     "prayers" -> {
                         getSharedPreferences("dashboard",0).edit().putString("rows",call.arguments as String).apply()

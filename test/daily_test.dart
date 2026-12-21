@@ -95,7 +95,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Test'), findsOneWidget);
       expect(find.text('0 / 78'), findsOneWidget);
-      await tester.tap(find.text('Last 7 days & reminders'));
+      await tester.ensureVisible(find.text('Reminders'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reminders'));
       await tester.pumpAndSettle();
       expect(find.byType(SwitchListTile), findsNWidgets(2));
       await tester.tap(find.byKey(const ValueKey('time-morning')));

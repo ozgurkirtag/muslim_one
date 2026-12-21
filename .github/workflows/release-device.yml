@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       run:
-        description: Android Build run with signed 1.4.1 artifact
+        description: Android Build run with signed 1.5.0 artifact
         type: string
         required: true
       sha:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
-          run-id: '50662592140'
+          run-id: '50664264725'
           name: muslim-one-signed-builds
           path: old
       - uses: actions/download-artifact@v8.0.2
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
-          echo "74b9d34aae6a77ea409c0cfbdc23826bbe66f407ae0dc11e5ddc30ece76acf1e  old/app-release.aab" | sha256sum -c -
+          echo "19ae9aecf02cb7169e1da0d82e6e115db9a224ae90acb50220be3f8807130b7f  old/app-release.aab" | sha256sum -c -
           echo "$DIGEST  new/app-release.aab" | sha256sum -c -
           for x in old new; do jarsigner -verify "$x/app-release.aab" | grep 'jar verified'; done
           curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o tool.jar
