@@ -1,0 +1,29 @@
+name: Android sample inventory only
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  sample:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2.24.0
+        with:
+          channel: stable
+          flutter-version: '3.44.6'
+          cache: true
+      - run: bash operations/test-ads.sh
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: sample-preview
+          path: evidence/*.png
+          retention-days: 7
