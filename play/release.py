@@ -127,7 +127,9 @@ def publish_internal(name, code):
         result = api('POST', '/upload' + edit + '/bundles?uploadType=media', data)
         if int(result['versionCode']) != code or result['sha256'].lower() != hashlib.sha256(data).hexdigest():
             raise ValueError('Play bundle mismatch')
-        release = {'name': name, 'versionCodes': [str(code)], 'status': 'completed',
+        priority = int(os.getenv('UPDATE_PRIORITY','4'))
+        if priority not in (2,4,5): raise ValueError('priority')
+        release = {'inAppUpdatePriority': priority, 'name': name, 'versionCodes': [str(code)], 'status': 'completed',
                    'releaseNotes': [{'language': 'tr-TR', 'text': notes(code)}]}
         api('PUT', edit + '/tracks/internal', {'track': 'internal', 'releases': [release]})
 
@@ -155,6 +157,8 @@ def controlled(mode, code, approval):
                for r in production):
             raise RuntimeError('Production is not ready for promotion')
         release = {key: selected[key] for key in ('name', 'versionCodes', 'status', 'releaseNotes')}
+        if 'inAppUpdatePriority' in selected:
+            release['inAppUpdatePriority'] = selected['inAppUpdatePriority']
         api('PUT', edit + '/tracks/production', {'track': 'production', 'releases': [release]})
 
 

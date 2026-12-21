@@ -3,6 +3,11 @@ name: Android Build
 on:
   workflow_dispatch:
     inputs:
+      priority:
+        description: 'Play update priority (2 flexible, 4 major, 5 critical)'
+        type: choice
+        options: ['2', '4', '5']
+        default: '4'
       publish_to_play:
         description: 'Upload to Google Play Internal Testing'
         type: boolean
@@ -11,6 +16,8 @@ on:
     branches:
       - main
 
+env:
+  UPDATE_PRIORITY: ${{ inputs.priority || '4' }}
 permissions:
   contents: read
   id-token: write

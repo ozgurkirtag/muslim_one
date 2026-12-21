@@ -6,6 +6,16 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var updates: PlayUpdates? = null
+    override fun onResume() {
+        super.onResume()
+        updates?.resume()
+    }
+    override fun onDestroy() {
+        updates?.destroy()
+        super.onDestroy()
+    }
+
     private var channel: MethodChannel? = null
     private var destination: String? = null
 
@@ -21,6 +31,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onPause() {
+        updates?.pause()
         super.onPause()
         DashWidgets.refresh(this)
     }
@@ -40,6 +51,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        updates = PlayUpdates(this, flutterEngine.dartExecutor.binaryMessenger)
         destination = routeFor(intent)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "muslim_one/calendar").also { channel = it }
             .setMethodCallHandler { call, result ->

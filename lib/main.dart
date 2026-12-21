@@ -1,3 +1,4 @@
+import 'play_updates.dart';
 import 'widgets/banner_ad_widget.dart';
 import 'controllers/theme_choice.dart';
 import 'screens/calendar/reminders.dart';
@@ -29,7 +30,9 @@ Future<void> main() async {
     if (call.method == "open") openWidget(call.arguments);
   });
   WidgetsBinding.instance.addPostFrameCallback((_) async {
-    ads.initialize();
+    final language = AppLocaleController.instance.locale ??
+        WidgetsBinding.instance.platformDispatcher.locale;
+    PlayUpdates.start(language.languageCode == 'tr').then((_) => ads.initialize());
     refreshReminders();
     try {
       openWidget(await bridge.invokeMethod<String>("initial"));
