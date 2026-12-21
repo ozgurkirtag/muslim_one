@@ -46,7 +46,7 @@ check() {
   grep -Ei '(topResumedActivity|mResumedActivity).*com.kirtagapps.muslimone' /tmp/ui
   adb shell uiautomator dump /sdcard/window.xml
   adb exec-out cat /sdcard/window.xml > /tmp/window.xml
-  grep -Eq 'SubhanAllah|Daily goal|Günlük hedef|Last 7 days|Muslim One|MO-QA' /tmp/window.xml
+  grep -Eq "SubhanAllah|Daily goal|Günlük hedef|Last 7 days|Muslim One|MO-QA" /tmp/window.xml
   echo "Foreground and rendered $1"
 }
 adb install old.apk
@@ -58,6 +58,7 @@ adb shell "cat > $prefs" <<'XML'
 <map>
 <long name="flutter.digital_tasbih_count" value="27" />
 <long name="flutter.dayGoal" value="81" />
+<string name="flutter.selected_app_theme">light</string>
 <string name="flutter.digital_tasbih_dhikr_name">MO-QA</string>
 <long name="flutter.day.2026-01-01" value="42" />
 </map>
@@ -72,7 +73,7 @@ adb exec-out cat "$prefs" > /tmp/prefs
 python3 - <<'PY'
 import xml.etree.ElementTree as ET
 p={e.get('name'): e.get('value',e.text) for e in ET.parse('/tmp/prefs').getroot()}
-for k,v in [('digital_tasbih_count','27'),('dayGoal','81'),('digital_tasbih_dhikr_name','MO-QA'),('day.2026-01-01','42')]:
+for k,v in [('digital_tasbih_count','27'),('dayGoal','81'),('selected_app_theme','light'),('digital_tasbih_dhikr_name','MO-QA'),('day.2026-01-01','42')]:
     assert p['flutter.'+k]==v,k
 print("Upgrade data OK")
 PY

@@ -1,3 +1,4 @@
+import 'controllers/theme_choice.dart';
 import 'screens/calendar/reminders.dart';
 import 'widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await AppLocaleController.instance.load();
+  await ThemeChoice.instance.load();
   runApp(const MuslimOneApp());
   bridge.setMethodCallHandler((call) async {
     if (call.method == "open") openWidget(call.arguments);

@@ -1,3 +1,4 @@
+import '../../controllers/theme_choice.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
@@ -80,7 +81,9 @@ class SettingsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Appearance(builder: _settings);
+  Widget _settings(BuildContext context) {
+    final tr = Localizations.localeOf(context).languageCode == 'tr';
     final selectedCode = AppLocaleController.instance.locale?.languageCode;
     final isRtl = AppLocalization.isRtl(context);
 
@@ -106,26 +109,63 @@ class SettingsScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 30),
           children: [
+            Text(
+              tr ? 'Görünüm' : 'Appearance',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 10),
+            RadioGroup<ThemeMode>(
+              groupValue: ThemeChoice.instance.value,
+              onChanged: (mode) {
+                if (mode != null) ThemeChoice.instance.choose(mode);
+              },
+              child: Column(
+                children: [
+                  for (final row in [
+                    (
+                      ThemeMode.dark,
+                      Icons.dark_mode_outlined,
+                      tr ? 'Koyu Tema' : 'Dark theme',
+                    ),
+                    (
+                      ThemeMode.light,
+                      Icons.light_mode_outlined,
+                      tr ? 'Açık Tema' : 'Light theme',
+                    ),
+                    (
+                      ThemeMode.system,
+                      Icons.phone_android,
+                      tr ? 'Sistem Teması' : 'System theme',
+                    ),
+                  ])
+                    RadioListTile<ThemeMode>(
+                      value: row.$1,
+                      secondary: Icon(row.$2),
+                      title: Text(row.$3),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: AppColors.goldDark),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.language_rounded,
-                    color: AppColors.goldLight,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 34,
                   ),
                   const SizedBox(height: 14),
                   Text(
                     _text(context, _language),
                     style: const TextStyle(
-                      color: AppColors.textPrimary,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                     ),
@@ -133,10 +173,7 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 7),
                   Text(
                     _text(context, _languageInfo),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                    ),
+                    style: const TextStyle(fontSize: 13),
                   ),
                 ],
               ),
@@ -296,23 +333,19 @@ class _LanguageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Ink(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.goldDark.withValues(alpha: 0.72)),
       ),
       child: RadioListTile<String?>(
         value: value,
-        activeColor: AppColors.gold,
-        secondary: Icon(icon, color: AppColors.goldLight),
+        activeColor: Theme.of(context).colorScheme.primary,
+        secondary: Icon(icon, color: Theme.of(context).colorScheme.primary),
         title: Text(
           title,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
     );

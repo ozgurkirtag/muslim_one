@@ -1,3 +1,4 @@
+import 'package:muslim_one/controllers/theme_choice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,7 @@ void main() {
     for (final brightness in Brightness.values) {
       for (final width in [320, 412, 720]) {
         testWidgets('Home $lang $brightness $width', (t) async {
+          ThemeChoice.instance.value = ThemeMode.system;
           t.view.devicePixelRatio = 1;
           t.view.physicalSize = Size(width.toDouble(), 680);
           addTearDown(t.view.reset);
