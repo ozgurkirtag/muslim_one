@@ -47,7 +47,7 @@ void main() {
   });
   test('Missing interstitial continues immediately', () {
     var calls = 0;
-    AdSession().finishSettings(() => calls++);
+    AdSession().finishSection(() => calls++);
     expect(calls, 1);
   });
 }

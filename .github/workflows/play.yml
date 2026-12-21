@@ -5,7 +5,7 @@ on:
       mode:
         type: choice
         required: true
-        options: [validate-tr, listing-tr, production, validate-candidate, submit-candidate]
+        options: [validate-tr, listing-tr, production, validate-candidate, submit-candidate, validate-home, production-home]
       digest:
         description: Candidate modes require the verified AAB SHA-256
         type: string
@@ -50,7 +50,9 @@ jobs:
           BUILD_CODE: ${{ inputs.version_code }}
           APPROVAL: ${{ inputs.approval }}
         run: |
-          if [[ "$PLAY_MODE" == *-candidate ]]; then
+          if [[ "$PLAY_MODE" == *-home ]]; then
+            python3 -B -m play.home_release
+          elif [[ "$PLAY_MODE" == *-candidate ]]; then
             python3 -B -m play.candidate
           else
             python3 -B play/release.py

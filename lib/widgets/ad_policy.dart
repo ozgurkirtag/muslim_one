@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -20,7 +21,7 @@ class AdPolicy {
 }
 
 // Keep earned visits if the cap, Back or a slow network blocked the break.
-class SettingsGate {
+class SectionGate {
   int visits = 0;
   void enter() {
     if (visits < AdPolicy.every) visits++;
@@ -46,7 +47,7 @@ class AdSession {
     required InterstitialAdLoadCallback adLoadCallback,
   })
   _load;
-  final gate = SettingsGate();
+  final gate = SectionGate();
   final events = <String>[];
   bool _loading = false;
   Duration _retryAt = Duration.zero;
@@ -80,6 +81,7 @@ class AdSession {
       );
     } catch (_) {
       enabled.value = false;
+      discard();
     }
   }
 
@@ -100,6 +102,7 @@ class AdSession {
       enabled.value = true;
     } catch (_) {
       enabled.value = false;
+      discard();
     }
   }
 
@@ -120,15 +123,37 @@ class AdSession {
     _ready = null;
   }
 
-  // The only eligible break is explicit completion of settings.
-  Future<void> enterSettings() async {
+  // Only a foreground, user-initiated section change can show an ad.
+  // Loading never owns the navigation callback, even if the request is late.
+  void transition(BuildContext context, VoidCallback proceed) {
+    if (_showing ||
+        !context.mounted ||
+        ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    if (!enabled.value ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      proceed();
+      return;
+    }
+    unawaited(enterSection());
+    unawaited(
+      finishSection(() {
+        if (context.mounted && ModalRoute.isCurrentOf(context) == true) {
+          proceed();
+        }
+      }),
+    );
+  }
+
+  Future<void> enterSection() async {
     if (!enabled.value || _showing) {
       _event('SDK / UMP · unavailable');
       return;
     }
     gate.enter();
-    _event('Settings ${gate.visits}/3');
-    if (!gate.due(_clock.elapsed - _last)) {
+    _event('Sections ${gate.visits}/3');
+    if (gate.visits < 2) {
       _event('Visit or time limit');
       return;
     }
@@ -176,10 +201,10 @@ class AdSession {
     }
   }
 
-  Future<void> finishSettings(VoidCallback next) async {
+  Future<void> finishSection(VoidCallback next) async {
     if (_showing) return;
     final ad = _ready;
-    if (ad == null) {
+    if (ad == null || !gate.due(_clock.elapsed - _last)) {
       _event('Done · not ready');
       next();
       return;

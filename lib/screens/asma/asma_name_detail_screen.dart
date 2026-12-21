@@ -1,10 +1,10 @@
+import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_localization.dart';
 import '../../models/asma_name.dart';
 import '../digital_tasbih/digital_tasbih_screen.dart';
-
 
 class AsmaNameDetailScreen extends StatelessWidget {
   const AsmaNameDetailScreen({required this.name, super.key});
@@ -113,35 +113,38 @@ class AsmaNameDetailScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SafeArea(
-          minimum: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-          child: FilledButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => DigitalTasbihScreen(
-                  initialDhikrName: name.dhikrText(context),
-                  initialTarget: name.recommendedCount ?? 99,
-                  startFresh: true,
-                  enableCompletionMode: true,
-                  completionId: name.transliteration,
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+              child: FilledButton.icon(
+                onPressed: () => ads.transition(
+                  context,
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DigitalTasbihScreen(
+                        initialDhikrName: name.dhikrText(context),
+                        initialTarget: name.recommendedCount ?? 99,
+                        startFresh: true,
+                        enableCompletionMode: true,
+                        completionId: name.transliteration,
+                      ),
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.touch_app_rounded),
+                label: Text(_t(context, _startLabel)),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  backgroundColor: AppColors.gold,
+                  foregroundColor: Colors.black,
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(17),
+                  ),
                 ),
               ),
             ),
-            icon: const Icon(Icons.touch_app_rounded),
-            label: Text(_t(context, _startLabel)),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(56),
-              backgroundColor: AppColors.gold,
-              foregroundColor: Colors.black,
-              textStyle: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(17),
-              ),
-            ),
-          ),
-        ),
           ],
         ),
         body: ListView(

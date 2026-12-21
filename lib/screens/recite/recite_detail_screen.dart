@@ -1,11 +1,10 @@
+import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_localization.dart';
 import '../../models/dhikr_program.dart';
 import '../digital_tasbih/digital_tasbih_screen.dart';
-
-
 
 class ReciteDetailScreen extends StatelessWidget {
   const ReciteDetailScreen({required this.program, super.key});
@@ -35,14 +34,17 @@ class ReciteDetailScreen extends StatelessWidget {
                 minimum: const EdgeInsets.fromLTRB(20, 8, 20, 18),
                 child: FilledButton.icon(
                   onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => DigitalTasbihScreen(
-                          initialDhikrName: content.pronunciation.resolve(
-                            context,
+                    ads.transition(
+                      context,
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DigitalTasbihScreen(
+                            initialDhikrName: content.pronunciation.resolve(
+                              context,
+                            ),
+                            initialTarget: content.target,
+                            startFresh: true,
                           ),
-                          initialTarget: content.target,
-                          startFresh: true,
                         ),
                       ),
                     );

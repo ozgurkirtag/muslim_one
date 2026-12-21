@@ -3,7 +3,7 @@ import '../../controllers/theme_choice.dart';
 import '../../core/localization/app_localization.dart';
 import '../../core/routes/app_routes.dart';
 import '../../widgets/ad_policy.dart';
-import '../../widgets/banner_ad_widget.dart';
+
 import 'daily.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -17,11 +17,6 @@ class HomeScreen extends StatelessWidget {
           ? TextDirection.rtl
           : TextDirection.ltr,
       child: Scaffold(
-        bottomNavigationBar: const SafeArea(
-          bottom: false,
-          top: false,
-          child: BannerAdWidget(),
-        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -66,8 +61,13 @@ class HomeScreen extends StatelessWidget {
                           'ru': 'Настройки',
                         }),
                         onPressed: () {
-                          ads.enterSettings();
-                          Navigator.pushNamed(context, AppRoutes.settings);
+                          ads.transition(
+                            context,
+                            () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.settings,
+                            ),
+                          );
                         },
                         icon: const Icon(Icons.settings_outlined, size: 26),
                       ),

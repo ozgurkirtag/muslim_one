@@ -1,3 +1,4 @@
+import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -6,7 +7,6 @@ import '../../data/asma_names.dart';
 import '../../models/asma_name.dart';
 import 'asma_name_detail_screen.dart';
 
-import '../../widgets/banner_ad_widget.dart';
 class AsmaNamesScreen extends StatefulWidget {
   const AsmaNamesScreen({super.key});
 
@@ -90,11 +90,6 @@ class _AsmaNamesScreenState extends State<AsmaNamesScreen> {
     return Directionality(
       textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        bottomNavigationBar: const SafeArea(
-          bottom: false,
-          top: false,
-          child: BannerAdWidget(),
-        ),
         appBar: AppBar(title: Text(_t(_titles))),
         body: CustomScrollView(
           slivers: [
@@ -238,9 +233,12 @@ class _NameCard extends StatelessWidget {
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => AsmaNameDetailScreen(name: name),
+        onTap: () => ads.transition(
+          context,
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AsmaNameDetailScreen(name: name),
+            ),
           ),
         ),
         child: Padding(
@@ -312,10 +310,7 @@ class _NameCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.gold.withValues(alpha: 0.11),
                   borderRadius: BorderRadius.circular(10),

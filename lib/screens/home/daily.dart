@@ -1,3 +1,4 @@
+import '../../widgets/ad_policy.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -259,12 +260,12 @@ class _DailyPanelState extends State<DailyPanel> with WidgetsBindingObserver {
     final tr = lang == 'tr';
     final zone = tz.getLocation(selectedCity(p).zone);
     final hijri = Hijri.at(tz.TZDateTime.now(zone), correction(p)).label(tr);
-    Future<void> route(String path) async {
+    void route(String path) => ads.transition(context, () async {
       await Navigator.pushNamed(context, path);
       if (mounted) await load();
-    }
+    });
 
-    Future<void> calendar(bool hijri) async {
+    void calendar(bool hijri) => ads.transition(context, () async {
       final theme = Theme.of(context);
       await Navigator.push(
         context,
@@ -276,31 +277,32 @@ class _DailyPanelState extends State<DailyPanel> with WidgetsBindingObserver {
         ),
       );
       if (mounted) await load();
-    }
+    });
 
-    void detail(String title, WidgetBuilder child) {
-      final theme = Theme.of(context);
-      Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => Theme(
-            data: theme,
-            child: Scaffold(
-              appBar: AppBar(
-                title: Text(title),
-                toolbarHeight: MediaQuery.textScalerOf(context).scale(64),
-              ),
-              body: SafeArea(
-                child: ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [Builder(builder: child)],
+    void detail(String title, WidgetBuilder child) =>
+        ads.transition(context, () {
+          final theme = Theme.of(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => Theme(
+                data: theme,
+                child: Scaffold(
+                  appBar: AppBar(
+                    title: Text(title),
+                    toolbarHeight: MediaQuery.textScalerOf(context).scale(64),
+                  ),
+                  body: SafeArea(
+                    child: ListView(
+                      padding: const EdgeInsets.all(20),
+                      children: [Builder(builder: child)],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      );
-    }
+          );
+        });
 
     final remindersTitle = t('Hatırlatmalar', 'Reminders', 'Pengingat');
     final widgetTitle = t('Widget’lar', 'Widgets', 'Widget');
@@ -681,7 +683,11 @@ class _DailyPanelState extends State<DailyPanel> with WidgetsBindingObserver {
             () => detail(widgetTitle, (_) => WidgetGuide(tr)),
             green: true,
           ),
-          Tile(sharing, Icons.collections_outlined, gallery),
+          Tile(
+            sharing,
+            Icons.collections_outlined,
+            () => ads.transition(context, gallery),
+          ),
         ),
       ],
     );

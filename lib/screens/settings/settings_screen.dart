@@ -96,7 +96,7 @@ class SettingsScreen extends StatelessWidget {
             TextButton(
               child: Text(MaterialLocalizations.of(context).okButtonLabel),
               onPressed: () {
-                ads.finishSettings(() {
+                ads.transition(context, () {
                   if (context.mounted &&
                       ModalRoute.isCurrentOf(context) == true) {
                     Navigator.of(context).pop();

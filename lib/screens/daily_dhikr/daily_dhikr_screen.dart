@@ -1,3 +1,4 @@
+import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -5,7 +6,6 @@ import '../../core/localization/app_localization.dart';
 import '../../data/dhikr_programs.dart';
 import '../../models/dhikr_program.dart';
 import '../digital_tasbih/digital_tasbih_screen.dart';
-
 
 class DailyDhikrScreen extends StatelessWidget {
   const DailyDhikrScreen({super.key});
@@ -87,36 +87,38 @@ class DailyDhikrScreen extends StatelessWidget {
           children: [
             if (content.target > 1)
               SafeArea(
-          minimum: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-          child: FilledButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => DigitalTasbihScreen(
-                    initialDhikrName: content.name.resolve(context),
-                    initialTarget: content.target,
-                    startFresh: true,
+                minimum: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                child: FilledButton.icon(
+                  onPressed: () {
+                    ads.transition(
+                      context,
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DigitalTasbihScreen(
+                            initialDhikrName: content.name.resolve(context),
+                            initialTarget: content.target,
+                            startFresh: true,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.touch_app_rounded),
+                  label: Text(_text(context, _start)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                    backgroundColor: AppColors.gold,
+                    foregroundColor: Colors.black,
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(17),
+                    ),
                   ),
                 ),
-              );
-            },
-            icon: const Icon(Icons.touch_app_rounded),
-            label: Text(_text(context, _start)),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(56),
-              backgroundColor: AppColors.gold,
-              foregroundColor: Colors.black,
-              textStyle: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
               ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(17),
-              ),
-            ),
-          ),
-        )
-            ,
           ],
         ),
         body: ListView(
@@ -248,24 +250,24 @@ class DailyDhikrScreen extends StatelessWidget {
                   const SizedBox(height: 18),
                   if (content.target > 1)
                     Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 11,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.gold.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.goldDark),
-                    ),
-                    child: Text(
-                      '${AppLocalization.text(context, AppLocalization.suggestedTarget)}: ${content.target}',
-                      style: const TextStyle(
-                        color: AppColors.goldLight,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.gold.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.goldDark),
+                      ),
+                      child: Text(
+                        '${AppLocalization.text(context, AppLocalization.suggestedTarget)}: ${content.target}',
+                        style: const TextStyle(
+                          color: AppColors.goldLight,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

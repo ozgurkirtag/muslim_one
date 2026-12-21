@@ -36,7 +36,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget>
   @override
   Widget build(BuildContext context) {
     if (!_active ||
-        ModalRoute.isCurrentOf(context) != true ||
+        ModalRoute.isCurrentOf(context) == false ||
         !TickerMode.valuesOf(context).enabled ||
         MediaQuery.viewInsetsOf(context).bottom > 0 ||
         MediaQuery.sizeOf(context).height < 450) {
@@ -99,7 +99,12 @@ class _SlotState extends State<_Slot> {
         widget.width,
       );
       if (!mounted || !ads.enabled.value) return;
-      if (size == null || size.height <= 0 || size.width > widget.width) return;
+      if (size == null ||
+          size.height <= 0 ||
+          size.width > widget.width ||
+          size.height > (MediaQuery.sizeOf(context).height * .15).ceil()) {
+        return;
+      }
       final ad = BannerAd(
         adUnitId: AdPolicy.banner,
         size: size,
@@ -140,7 +145,7 @@ class _SlotState extends State<_Slot> {
       left: false,
       right: false,
       child: Padding(
-        padding: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.only(top: 20),
         child: Center(
           heightFactor: 1,
           child: SizedBox(
@@ -149,6 +154,67 @@ class _SlotState extends State<_Slot> {
             child: AdWidget(ad: ad),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Keep the ad outside Navigator pages and exported RepaintBoundaries.
+final bannerRoutes = BannerRoutes();
+
+class BannerRoutes extends NavigatorObserver {
+  final visible = ValueNotifier(true);
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (topRoute.isCurrent) visible.value = topRoute is PageRoute;
+    });
+  }
+}
+
+class BannerFrame extends StatelessWidget {
+  const BannerFrame({required this.child, super.key});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final safeWidth = media.size.width - media.padding.horizontal;
+    final eligible =
+        safeWidth >= 320 &&
+        media.size.height >= 500 &&
+        media.viewInsets.bottom == 0;
+    // Reserve the adaptive upper bound independently of the SDK load event.
+    final height =
+        (media.size.height * .15).ceilToDouble() + 24 + media.padding.bottom;
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Column(
+        children: [
+          Expanded(child: child),
+          if (eligible)
+            ValueListenableBuilder<bool>(
+              valueListenable: ads.enabled,
+              builder: (context, allowed, _) {
+                if (!allowed) return const SizedBox.shrink();
+                return SizedBox(
+                  height: height,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: bannerRoutes.visible,
+                    builder: (context, visible, _) => visible
+                        ? const SafeArea(
+                            top: false,
+                            bottom: false,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: BannerAdWidget(),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                );
+              },
+            ),
+        ],
       ),
     );
   }

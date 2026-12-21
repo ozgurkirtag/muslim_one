@@ -268,7 +268,7 @@ void main() {
     'failure',
     'background',
   ]) {
-    testWidgets('Settings transition with $mode ad', (t) async {
+    testWidgets('Section transition with $mode ad', (t) async {
       t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final clock = Clock();
       final spot = Spot();
@@ -281,17 +281,18 @@ void main() {
         expect(adUnitId, 'ca-app-pub-3940256099942544/1033173712');
         requests.add(adLoadCallback);
       });
-      await session.enterSettings();
+      await session.enterSection();
       expect(session.gate.visits, 0);
       session.enabled.value = true;
       clock.elapsed = const Duration(seconds: 119);
       for (var i = 0; i < 3; i++) {
-        await session.enterSettings();
+        await session.enterSection();
       }
-      expect(requests, isEmpty);
+      expect(requests, hasLength(1));
+      expect(session.gate.due(clock.elapsed),false);
       clock.elapsed = AdPolicy.interval;
-      await session.enterSettings();
-      await session.enterSettings();
+      await session.enterSection();
+      await session.enterSection();
       expect(requests, hasLength(1));
       if (mode != 'late') requests.single.onAdLoaded(spot);
       if (mode == 'expired') clock.elapsed += AdPolicy.lifetime;
@@ -301,24 +302,24 @@ void main() {
         t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       }
       var next = 0;
-      await session.finishSettings(() => next++);
+      await session.finishSection(() => next++);
       if (mode == 'background') {
         t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       }
       if (mode == 'shown') {
         expect(spot.shown, 1);
         expect(next, 0);
-        await session.finishSettings(() => next++);
+        await session.finishSection(() => next++);
         spot.fullScreenContentCallback!.onAdDismissedFullScreenContent!(spot);
         spot.fullScreenContentCallback!.onAdDismissedFullScreenContent!(spot);
         expect(session.gate.visits, 0);
         clock.elapsed += const Duration(seconds: 119);
         for (var i = 0; i < 3; i++) {
-          await session.enterSettings();
+          await session.enterSection();
         }
-        expect(requests, hasLength(1));
+        expect(requests, hasLength(2));
         clock.elapsed += const Duration(seconds: 1);
-        await session.enterSettings();
+        await session.enterSection();
         expect(requests, hasLength(2));
       } else {
         if (mode == 'late') {

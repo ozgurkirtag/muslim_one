@@ -12,22 +12,27 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'widgets/ad_policy.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/settings/settings_screen.dart';
+import 'widgets/banner_ad_widget.dart';
 Future<void> main()async{
   WidgetsFlutterBinding.ensureInitialized();
   if(AdPolicy.banner!='ca-app-pub-3940256099942544/9214589741'||AdPolicy.interstitial!='ca-app-pub-3940256099942544/1033173712')throw StateError('Sample units required');
   final nav=GlobalKey<NavigatorState>();
-  runApp(MaterialApp(navigatorKey:nav,home:const HomeScreen()));
+  runApp(MaterialApp(navigatorKey:nav,navigatorObservers:[bannerRoutes],builder:(c,w)=>BannerFrame(child:w!),home:const HomeScreen()));
   await MobileAds.instance.initialize();
   // Synthetic allowed consent in the sample harness only. No production UMP account.
   ads.enabled.value=true;
   await Future<void>.delayed(const Duration(seconds:35));
   for(int i=0;i<3;i++){
     if(i==2)await Future<void>.delayed(const Duration(seconds:90));
-    await ads.enterSettings();
-    nav.currentState!.push(MaterialPageRoute<void>(builder:(_)=>const SettingsScreen()));
-    await Future<void>.delayed(Duration(seconds:i==2?18:2));
-    await ads.finishSettings(()=>nav.currentState!.pop());
-    await Future<void>.delayed(const Duration(seconds:2));
+    final current=nav.currentState!;
+    final route=MaterialPageRoute<void>(builder:(_)=>const SettingsScreen());
+    await ads.enterSection();
+    await ads.finishSection(()=>current.push(route));
+    if(i<2){
+      await Future<void>.delayed(const Duration(seconds:3));
+      current.pop();
+      await Future<void>.delayed(const Duration(seconds:2));
+    }
   }
 }
 DART

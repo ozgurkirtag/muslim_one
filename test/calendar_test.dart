@@ -106,7 +106,7 @@ void main() {
     },
   );
   test('Cooldown does not consume three visits, display resets them', () {
-    final gate = SettingsGate()
+    final gate = SectionGate()
       ..enter()
       ..enter();
     expect(gate.due(const Duration(minutes: 7)), isFalse);

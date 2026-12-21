@@ -1,3 +1,4 @@
+import 'widgets/banner_ad_widget.dart';
 import 'controllers/theme_choice.dart';
 import 'screens/calendar/reminders.dart';
 import 'widgets/ad_policy.dart';
@@ -57,6 +58,8 @@ class MuslimOneApp extends StatelessWidget {
       builder: (context, _) {
         return MaterialApp(
           navigatorKey: appNav,
+          navigatorObservers: [bannerRoutes],
+          builder: (context, child) => BannerFrame(child: child!),
           onGenerateTitle: (context) =>
               Localizations.localeOf(context).languageCode == 'tr'
               ? 'Muslim One - Zikirmatik'

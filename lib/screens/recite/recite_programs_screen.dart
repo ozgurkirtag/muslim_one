@@ -1,3 +1,4 @@
+import '../../widgets/ad_policy.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -6,7 +7,6 @@ import '../../data/dhikr_programs.dart';
 import '../../models/dhikr_program.dart';
 import 'recite_detail_screen.dart';
 
-import '../../widgets/banner_ad_widget.dart';
 class ReciteProgramsScreen extends StatelessWidget {
   const ReciteProgramsScreen({super.key});
 
@@ -17,11 +17,6 @@ class ReciteProgramsScreen extends StatelessWidget {
     return Directionality(
       textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        bottomNavigationBar: const SafeArea(
-          bottom: false,
-          top: false,
-          child: BannerAdWidget(),
-        ),
         appBar: AppBar(
           title: Text(AppLocalization.text(context, AppLocalization.pageTitle)),
         ),
@@ -118,9 +113,12 @@ class _ProgramCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ReciteDetailScreen(program: program),
+          ads.transition(
+            context,
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ReciteDetailScreen(program: program),
+              ),
             ),
           );
         },
