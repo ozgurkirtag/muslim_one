@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'ad_policy.dart';
 
+// Large anchored adaptive units use up to 20% of the display, capped at
+// 150 dp. Keep the reservation and the load guard on the same limit.
+int bannerLimit(double height) => (height * .20).ceil().clamp(50, 150);
+
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({super.key});
 
@@ -102,7 +106,7 @@ class _SlotState extends State<_Slot> {
       if (size == null ||
           size.height <= 0 ||
           size.width > widget.width ||
-          size.height > (MediaQuery.sizeOf(context).height * .15).ceil()) {
+          size.height > bannerLimit(MediaQuery.sizeOf(context).height)) {
         return;
       }
       final ad = BannerAd(
@@ -185,7 +189,7 @@ class BannerFrame extends StatelessWidget {
         media.viewInsets.bottom == 0;
     // Reserve the adaptive upper bound independently of the SDK load event.
     final height =
-        (media.size.height * .15).ceilToDouble() + 24 + media.padding.bottom;
+        bannerLimit(media.size.height).toDouble() + 24 + media.padding.bottom;
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Column(

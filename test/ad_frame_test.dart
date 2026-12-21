@@ -20,7 +20,7 @@ void main() {
       final loads = <int>[];
       messenger.setMockMethodCallHandler(instanceManager.channel, (call) async {
         if (call.method == 'AdSize#getLargeAnchoredAdaptiveBannerAdSize') {
-          return 70;
+          return 140;
         }
         if (call.method == 'loadBannerAd') {
           expect(
@@ -64,6 +64,7 @@ void main() {
       final rect = t.getRect(find.byType(AdWidget));
       expect(rect.top - before.bottom, greaterThanOrEqualTo(20));
       expect(rect.width, width.toDouble());
+      expect(rect.height, 140);
       expect(rect.bottom, lessThanOrEqualTo(700));
       nav.currentState!.push(
         MaterialPageRoute<void>(builder: (_) => const Scaffold()),

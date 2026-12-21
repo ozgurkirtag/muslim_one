@@ -38,30 +38,30 @@ def gallery(edit, lang):
 
 
 def run(mode, code, digest, approval):
-    if mode not in ('validate-home', 'production-home') or code != '13' or app.floor() != ('1.5.0', 13):
+    if mode not in ('validate-home', 'production-home') or code != '14' or app.floor() != ('1.5.0', 14):
         raise ValueError('Unexpected operation or version')
     write = mode == 'production-home'
-    if write and approval != 'production-home 13 ' + os.environ['GITHUB_SHA']:
+    if write and approval != 'production-home 14 ' + os.environ['GITHUB_SHA']:
         raise ValueError('Approval required for this revision')
     if not re.fullmatch('[0-9a-f]{64}', digest) or not inspect():
         raise ValueError('Check review and digest')
     with app.transaction(write=write) as edit:
         before = active(edit)
-        if before.get('internal') != [13] or before.get('production') != [12]:
+        if before.get('internal') != [14] or before.get('production') != [12]:
             raise ValueError('Unexpected Play state')
-        bundle, = [b for b in app.api('GET', edit + '/bundles')['bundles'] if int(b['versionCode']) == 13]
+        bundle, = [b for b in app.api('GET', edit + '/bundles')['bundles'] if int(b['versionCode']) == 14]
         if bundle['sha256'].lower() != digest:
             raise ValueError('Internal bundle differs from the tested artifact')
         notes = []
         for lang in OLD_HOME:
             gallery(edit, lang)
-            note = (app.ROOT / lang / 'changelogs/13.txt').read_text().strip()
+            note = (app.ROOT / lang / 'changelogs/14.txt').read_text().strip()
             if not 0 < len(note) <= 500:
                 raise ValueError('Release notes')
             notes.append({'language': lang, 'text': note})
-        release = dict(name='1.5.0', versionCodes=['13'], status='completed', releaseNotes=notes)
+        release = dict(name='1.5.0', versionCodes=['14'], status='completed', releaseNotes=notes)
         app.api('PUT', edit + '/tracks/production', dict(track='production', releases=[release]))
-        if active(edit) != dict(before, production=[13]):
+        if active(edit) != dict(before, production=[14]):
             raise ValueError('Track mismatch')
         if not write:
             app.api('POST', edit + ':validate')

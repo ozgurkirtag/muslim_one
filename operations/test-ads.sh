@@ -6,6 +6,7 @@ sed -i 's@ca-app-pub-7094485651472008/9126553690@ca-app-pub-3940256099942544/921
 if grep -R '7094485651472008' lib android/app/src/main/AndroidManifest.xml; then exit 1; fi
 sed -i '/listener: BannerAdListener(/a\          onAdImpression: (_) => debugPrint("QA_SAMPLE_BANNER_IMPRESSION"),' lib/widgets/banner_ad_widget.dart
 sed -i '/final size = await AdSize/i\      debugPrint("QA_SAMPLE_SIZE");' lib/widgets/banner_ad_widget.dart
+sed -i '/if (size == null/i\      debugPrint("QA_SAMPLE_RESULT: ${size?.width}x${size?.height} for ${MediaQuery.sizeOf(context).height}");' lib/widgets/banner_ad_widget.dart
 sed -i '/await ad.load();/i\      debugPrint("QA_SAMPLE_LOAD");' lib/widgets/banner_ad_widget.dart
 sed -i '/setState(() => _loaded = true);/a\            debugPrint("QA_SAMPLE_BANNER: ${ad.adUnitId}");' lib/widgets/banner_ad_widget.dart
 sed -i '/void _event(String value) {/a\    debugPrint("QA_SAMPLE_EVENT: $value");' lib/widgets/ad_policy.dart
@@ -28,19 +29,6 @@ Future<void> main()async{
   print('QA_SAMPLE_SDK');
   // Synthetic allowed consent in the sample harness only. No production UMP account.
   ads.enabled.value=true;
-  await Future<void>.delayed(const Duration(seconds:35));
-  for(int i=0;i<3;i++){
-    if(i==2)await Future<void>.delayed(const Duration(seconds:90));
-    final current=nav.currentState!;
-    final route=MaterialPageRoute<void>(builder:(_)=>const SettingsScreen());
-    await ads.enterSection();
-    await ads.finishSection(()=>current.push(route));
-    if(i<2){
-      await Future<void>.delayed(const Duration(seconds:3));
-      current.pop();
-      await Future<void>.delayed(const Duration(seconds:2));
-    }
-  }
 }
 DART
 flutter pub get
@@ -75,7 +63,7 @@ adb logcat -c
 adb logcat -v brief > /tmp/continuous &
 adb install build/app/outputs/flutter-apk/app-debug.apk
 adb shell am start -W --ez enable-software-rendering true --ez enable-impeller false -n com.kirtagapps.muslimone/.MainActivity
-for i in {1..44}; do
+for i in {1..22}; do
   sleep 5
   if ! kill -0 "$emu"; then tail -12 /tmp/emu.log; break; fi
   adb logcat -d -v brief > /tmp/current || break
@@ -86,13 +74,13 @@ for i in {1..44}; do
     grep -E 'QA_SAMPLE|E/flutter|I/flutter|Banner: |FATAL EXCEPTION|Failed to load ad|ANR in com.kirtagapps|E/Ads|E/AndroidRuntime' /tmp/current | cut -c1-155 |tail -14 || true
   fi
   if [[ "$i" == 7 ]]; then adb exec-out screencap -p > evidence/home.png || true; fi
-  if grep -q 'QA_SAMPLE_EVENT: Shown' /tmp/log; then
+  if grep -q 'QA_SAMPLE_BANNER_IMPRESSION' /tmp/log; then
     sleep 4
     adb logcat -d -v brief >> /tmp/log
-    adb exec-out screencap -p > evidence/section-break.png || true
+    adb exec-out screencap -p > evidence/banner.png || true
     break
   fi
 done
 grep -E 'QA_SAMPLE|Banner: |E/flutter|E\(flutter|FATAL EXCEPTION|Failed to load ad|Ads.*[Ee]rror' /tmp/log |cut -c1-185|tail -26 || true
 grep -q 'QA_SAMPLE_BANNER: ca-app-pub-3940256099942544/9214589741' /tmp/log
-grep -q 'QA_SAMPLE_EVENT: Shown' /tmp/log
+grep -q 'QA_SAMPLE_BANNER_IMPRESSION' /tmp/log

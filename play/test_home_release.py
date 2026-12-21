@@ -36,7 +36,7 @@ class Screenshots(TestCase):
                 self.assertEqual(calls.count('DELETE'), 1)
 
     def test_wrong_version_and_missing_approval_never_write(self):
-        for mode, code in [('production-home', '12'), ('production', '13'), ('production-home','13')]:
+        for mode, code in [('production-home', '12'), ('production', '14'), ('production-home','14')]:
             with patch.dict(h.os.environ, GITHUB_SHA='abc'),patch.object(h.app,'api') as api:
                 with self.assertRaises(ValueError):
                     h.run(mode, code, 'f'*64, '')
