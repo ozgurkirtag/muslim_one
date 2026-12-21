@@ -4,6 +4,7 @@ set -euo pipefail
 sed -i 's/ca-app-pub-7094485651472008~4134649682/ca-app-pub-3940256099942544~3347511713/' android/app/src/main/AndroidManifest.xml
 sed -i 's@ca-app-pub-7094485651472008/9126553690@ca-app-pub-3940256099942544/9214589741@g;s@ca-app-pub-7094485651472008/6250727190@ca-app-pub-3940256099942544/1033173712@g' lib/widgets/ad_policy.dart
 if grep -R '7094485651472008' lib android/app/src/main/AndroidManifest.xml; then exit 1; fi
+sed -i '/listener: BannerAdListener(/a\          onAdImpression: (_) => debugPrint("QA_SAMPLE_BANNER_IMPRESSION"),' lib/widgets/banner_ad_widget.dart
 sed -i '/final size = await AdSize/i\      debugPrint("QA_SAMPLE_SIZE");' lib/widgets/banner_ad_widget.dart
 sed -i '/await ad.load();/i\      debugPrint("QA_SAMPLE_LOAD");' lib/widgets/banner_ad_widget.dart
 sed -i '/setState(() => _loaded = true);/a\            debugPrint("QA_SAMPLE_BANNER: ${ad.adUnitId}");' lib/widgets/banner_ad_widget.dart
@@ -86,6 +87,8 @@ for i in {1..44}; do
   fi
   if [[ "$i" == 7 ]]; then adb exec-out screencap -p > evidence/home.png || true; fi
   if grep -q 'QA_SAMPLE_EVENT: Shown' /tmp/log; then
+    sleep 4
+    adb logcat -d -v brief >> /tmp/log
     adb exec-out screencap -p > evidence/section-break.png || true
     break
   fi
