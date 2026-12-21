@@ -21,13 +21,15 @@ def actions(code):
     return [a for a in call(path+'?versionCode='+str(code)).get('recoveryActions',[]) if a['status']!='RECOVERY_STATUS_CANCELED']
 edit='/edits/'+call('/edits',{})['id']
 try:
-    codes=sorted([int(b['versionCode']) for b in call(edit+'/bundles').get('bundles',[]) if 0<int(b['versionCode'])<14])
+    active={int(c) for t in call(edit+'/tracks')['tracks'] for r in t.get('releases',[]) for c in r.get('versionCodes',[])}
+    print('Active tracks excluded',sorted(active))
+    codes=sorted([int(b['versionCode']) for b in call(edit+'/bundles').get('bundles',[]) if int(b['versionCode']) not in active and 0<int(b['versionCode'])<14])
 finally:
     call(edit,method='DELETE')
 print('Older bundles',codes,flush=True)
 if not codes:raise SystemExit('No older bundles')
 target={'versionList':{'versionCodes':list(map(str,codes))},'allUsers':{'isAllUsersRequested':True}}
-for code in reversed(codes):
+for code in [codes[-1]]: # Other codes already checked for this one-time operation.
     time.sleep(7)
     found=actions(code)
     if found:
