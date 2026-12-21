@@ -21,14 +21,16 @@ void main() {
       m.setMockMethodCallHandler(channel, (call) async {
         events.add(call.method);
         if (call.method.endsWith('canRequestAds')) return allow;
-        if (call.method.endsWith('getPrivacyOptionsRequirementStatus'))
+        if (call.method.endsWith('getPrivacyOptionsRequirementStatus')) {
           return 1;
+        }
         return null;
       });
       m.setMockMethodCallHandler(instanceManager.channel, (call) async {
         events.add(call.method);
-        if (call.method == 'MobileAds#initialize')
+        if (call.method == 'MobileAds#initialize') {
           return InitializationStatus(<String, AdapterStatus>{});
+        }
         return null;
       });
       addTearDown(() {
