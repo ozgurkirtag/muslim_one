@@ -5,6 +5,12 @@ permissions:
 jobs:
   sample:
     if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [google, default]
+    env:
+      IMAGE_TYPE: ${{ matrix.image }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -25,6 +31,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: sample-preview
+          name: sample-preview-${{ matrix.image }}
           path: evidence/*.png
           retention-days: 7

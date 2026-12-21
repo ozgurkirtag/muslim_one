@@ -15,10 +15,13 @@ import 'screens/settings/settings_screen.dart';
 import 'widgets/banner_ad_widget.dart';
 Future<void> main()async{
   WidgetsFlutterBinding.ensureInitialized();
+  print("QA_SAMPLE_ENTRY");
   if(AdPolicy.banner!='ca-app-pub-3940256099942544/9214589741'||AdPolicy.interstitial!='ca-app-pub-3940256099942544/1033173712')throw StateError('Sample units required');
   final nav=GlobalKey<NavigatorState>();
   runApp(MaterialApp(navigatorKey:nav,navigatorObservers:[bannerRoutes],builder:(c,w)=>BannerFrame(child:w!),home:const HomeScreen()));
-  await MobileAds.instance.initialize();
+  print('QA_SAMPLE_BOOT');
+  await MobileAds.instance.initialize().timeout(const Duration(seconds:40));
+  print('QA_SAMPLE_SDK');
   // Synthetic allowed consent in the sample harness only. No production UMP account.
   ads.enabled.value=true;
   await Future<void>.delayed(const Duration(seconds:35));
@@ -37,26 +40,42 @@ Future<void> main()async{
 }
 DART
 flutter pub get
-flutter build apk --debug --target-platform android-x64 -t lib/sample_preview.dart
+cp lib/sample_preview.dart lib/main.dart
+flutter build apk --debug --target-platform android-x64
+unzip -p build/app/outputs/flutter-apk/app-debug.apk assets/flutter_assets/kernel_blob.bin > /tmp/demo.bin
+grep -aq QA_SAMPLE_ENTRY /tmp/demo.bin
+grep -aq QA_SAMPLE_BANNER /tmp/demo.bin
+grep -aq QA_SAMPLE_EVENT /tmp/demo.bin
+if grep -aq 7094485651472008 /tmp/demo.bin; then exit 1; fi
 # Use the same emulator setup but with Google APIs, networking and no release credentials.
 (cd android && bash gradlew --stop)
 ulimit -c 0
-sed '/^adb root/,$d;s/;default;/;google_apis;/;s/-gpu swiftshader_indirect/-gpu swiftshader -feature -Vulkan -memory 2048 -cores 2/' operations/release-device.sh > /tmp/start-emulator
+sed '/^adb root/,$d;s/-gpu swiftshader_indirect/-gpu swiftshader -feature -Vulkan -memory 2048 -cores 2/' operations/release-device.sh > /tmp/start-emulator
+if [[ "${IMAGE_TYPE}" == google ]]; then
+  sed -i 's/android-34;default/android-31;google_apis/' /tmp/start-emulator
+fi
 source /tmp/start-emulator
 set +x
 adb wait-for-device
+sleep 12
 adb shell input keyevent 82
-adb shell wm size 720x1280
-adb shell wm density 300
+adb shell wm dismiss-keyguard || true
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb logcat -c
-adb logcat -v brief > /tmp/log &
+adb logcat -v brief > /tmp/continuous &
 adb install build/app/outputs/flutter-apk/app-debug.apk
-adb shell am start -n com.kirtagapps.muslimone/.MainActivity
+adb shell am start -W -n com.kirtagapps.muslimone/.MainActivity
 for i in {1..44}; do
   sleep 5
   if ! kill -0 "$emu"; then tail -12 /tmp/emu.log; break; fi
+  adb logcat -d -v brief > /tmp/current || break
+  cat /tmp/continuous /tmp/current > /tmp/log
+  if (( i % 6 == 1 )); then
+    adb shell pidof com.kirtagapps.muslimone || true
+    adb shell dumpsys activity activities |grep -Ei 'topResumedActivity|mResumedActivity'|cut -c1-148|head -2 || true
+    grep -E 'QA_SAMPLE|E/flutter|I/flutter|Banner: |FATAL EXCEPTION|Failed to load ad|ANR in com.kirtagapps|E/Ads|E/AndroidRuntime' /tmp/current | cut -c1-155 |tail -14 || true
+  fi
   if [[ "$i" == 7 ]]; then adb exec-out screencap -p > evidence/home.png || true; fi
   if grep -q 'QA_SAMPLE_EVENT: Shown' /tmp/log; then
     adb exec-out screencap -p > evidence/section-break.png || true
