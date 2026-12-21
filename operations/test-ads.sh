@@ -4,6 +4,8 @@ set -euo pipefail
 sed -i 's/ca-app-pub-7094485651472008~4134649682/ca-app-pub-3940256099942544~3347511713/' android/app/src/main/AndroidManifest.xml
 sed -i 's@ca-app-pub-7094485651472008/9126553690@ca-app-pub-3940256099942544/9214589741@g;s@ca-app-pub-7094485651472008/6250727190@ca-app-pub-3940256099942544/1033173712@g' lib/widgets/ad_policy.dart
 if grep -R '7094485651472008' lib android/app/src/main/AndroidManifest.xml; then exit 1; fi
+sed -i '/final size = await AdSize/i\      debugPrint("QA_SAMPLE_SIZE");' lib/widgets/banner_ad_widget.dart
+sed -i '/await ad.load();/i\      debugPrint("QA_SAMPLE_LOAD");' lib/widgets/banner_ad_widget.dart
 sed -i '/setState(() => _loaded = true);/a\            debugPrint("QA_SAMPLE_BANNER: ${ad.adUnitId}");' lib/widgets/banner_ad_widget.dart
 sed -i '/void _event(String value) {/a\    debugPrint("QA_SAMPLE_EVENT: $value");' lib/widgets/ad_policy.dart
 cat >lib/sample_preview.dart <<'DART'
@@ -20,6 +22,7 @@ Future<void> main()async{
   final nav=GlobalKey<NavigatorState>();
   runApp(MaterialApp(navigatorKey:nav,navigatorObservers:[bannerRoutes],builder:(c,w)=>BannerFrame(child:w!),home:const HomeScreen()));
   print('QA_SAMPLE_BOOT');
+  FlutterError.onError=(e)=>print('QA_SAMPLE_ERROR ${e.exceptionAsString()}');
   await MobileAds.instance.initialize().timeout(const Duration(seconds:40));
   print('QA_SAMPLE_SDK');
   // Synthetic allowed consent in the sample harness only. No production UMP account.
@@ -50,9 +53,11 @@ if grep -aq 7094485651472008 /tmp/demo.bin; then exit 1; fi
 # Use the same emulator setup but with Google APIs, networking and no release credentials.
 (cd android && bash gradlew --stop)
 ulimit -c 0
-sed '/^adb root/,$d;s/-gpu swiftshader_indirect/-gpu swiftshader -feature -Vulkan -memory 2048 -cores 2/' operations/release-device.sh > /tmp/start-emulator
+sed '/^adb root/,$d;s/-gpu swiftshader_indirect/-gpu off -feature -Vulkan -memory 2048 -cores 2/;s/pixel_5/pixel_2/' operations/release-device.sh > /tmp/start-emulator
 if [[ "${IMAGE_TYPE}" == google ]]; then
-  sed -i 's/android-34;default/android-31;google_apis/' /tmp/start-emulator
+  sed -i 's/android-34;default/android-30;google_apis/' /tmp/start-emulator
+else
+  sed -i 's/android-34;default/android-29;default/' /tmp/start-emulator
 fi
 source /tmp/start-emulator
 set +x
@@ -60,12 +65,15 @@ adb wait-for-device
 sleep 12
 adb shell input keyevent 82
 adb shell wm dismiss-keyguard || true
+adb shell svc wifi enable
+adb shell settings put system screen_off_timeout 600000
+adb shell dumpsys connectivity |grep -i 'active default'|head -1 || true
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb logcat -c
 adb logcat -v brief > /tmp/continuous &
 adb install build/app/outputs/flutter-apk/app-debug.apk
-adb shell am start -W -n com.kirtagapps.muslimone/.MainActivity
+adb shell am start -W --ez enable-software-rendering true --ez enable-impeller false -n com.kirtagapps.muslimone/.MainActivity
 for i in {1..44}; do
   sleep 5
   if ! kill -0 "$emu"; then tail -12 /tmp/emu.log; break; fi
